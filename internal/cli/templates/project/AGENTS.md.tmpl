@@ -18,7 +18,7 @@ izen migration status                         # show applied / pending
 izen migration generate NAME                  # write an empty up/down pair
 izen module new NAME field:type ...           # scaffold a domain module
 go test ./...                                 # run the test suite
-go build .                                    # build the binary
+go build -o <%  .Name %> ./cmd/<%  .Name %>                 # build the binary (thin entrypoint)
 ~~~
 
 APP_ENV selects the environment (defaults to development; tests use test).
