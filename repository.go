@@ -69,7 +69,7 @@ func (r *Repository) QueryContext(ctx context.Context, query string, params ...a
 	if err != nil {
 		return nil, err
 	}
-	defer rows.Close()
+	defer func() { _ = rows.Close() }()
 	return scanRows(rows)
 }
 
@@ -84,7 +84,7 @@ func (r *Repository) FindOneContext(ctx context.Context, query string, params ..
 	if err != nil {
 		return nil, err
 	}
-	defer rows.Close()
+	defer func() { _ = rows.Close() }()
 	all, err := scanRows(rows)
 	if err != nil {
 		return nil, err

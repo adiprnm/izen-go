@@ -32,7 +32,7 @@ func AppliedVersions() ([]int64, error) {
 	if err != nil {
 		return nil, err
 	}
-	defer rows.Close()
+	defer func() { _ = rows.Close() }()
 	var versions []int64
 	for rows.Next() {
 		var v int64

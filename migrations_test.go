@@ -83,7 +83,9 @@ func TestMigrateRollsBackOnFailure(t *testing.T) {
 		t.Fatalf("failed migration should not be recorded: %v", applied)
 	}
 	var count int
-	DB().QueryRow("SELECT COUNT(*) FROM sqlite_master WHERE type='table' AND name='ok_table'").Scan(&count)
+	if err := DB().QueryRow("SELECT COUNT(*) FROM sqlite_master WHERE type='table' AND name='ok_table'").Scan(&count); err != nil {
+		t.Fatal(err)
+	}
 	if count != 0 {
 		t.Fatal("failed migration should have rolled back its table")
 	}

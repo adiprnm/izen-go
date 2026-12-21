@@ -283,17 +283,17 @@ func runScheduledTask(task *ScheduledTask) (result SchedulerResult) {
 		if rec := recover(); rec != nil {
 			result.Duration = time.Since(started)
 			result.Error = fmt.Errorf("%v", rec)
-			fmt.Fprintf(os.Stderr, "[izen] scheduler %s failed in %dms: %v\n", task.Name, result.Duration.Milliseconds(), rec)
+			_, _ = fmt.Fprintf(os.Stderr, "[izen] scheduler %s failed in %dms: %v\n", task.Name, result.Duration.Milliseconds(), rec)
 			stack := strings.Split(string(debug.Stack()), "\n")
 			if len(stack) > 5 {
 				stack = stack[:5]
 			}
-			fmt.Fprintln(os.Stderr, strings.Join(stack, "\n"))
+			_, _ = fmt.Fprintln(os.Stderr, strings.Join(stack, "\n"))
 		}
 	}()
 	task.fn()
 	result.Duration = time.Since(started)
-	fmt.Fprintf(os.Stderr, "[izen] scheduler %s ok in %dms\n", task.Name, result.Duration.Milliseconds())
+	_, _ = fmt.Fprintf(os.Stderr, "[izen] scheduler %s ok in %dms\n", task.Name, result.Duration.Milliseconds())
 	return result
 }
 

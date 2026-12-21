@@ -108,7 +108,7 @@ func (b *Batcher) Flush() error {
 	}
 	err := b.Perform(rows)
 	if err != nil {
-		fmt.Fprintf(os.Stderr, "[izen] batcher flush failed: %v\n", err)
+		_, _ = fmt.Fprintf(os.Stderr, "[izen] batcher flush failed: %v\n", err)
 	}
 	return err
 }

@@ -132,7 +132,7 @@ func TestJobsRunInlineAndAsync(t *testing.T) {
 	}
 	var runs []string
 	JobRun(func() { runs = append(runs, "block") })
-	PerformNow(JobFunc(func() error { runs = append(runs, "now"); return nil }))
+	_ = PerformNow(JobFunc(func() error { runs = append(runs, "now"); return nil }))
 	PerformLater(JobFunc(func() error { runs = append(runs, "later"); return nil }))
 	if len(runs) != 3 || runs[0] != "block" || runs[2] != "later" {
 		t.Fatalf("inline runs = %v", runs)
@@ -163,8 +163,8 @@ func TestBatcherInlineBufferMaxAndRegistry(t *testing.T) {
 		return nil
 	}
 	inline := NewBatcher(collector, BatcherOptions{Inline: true})
-	inline.Push("a")
-	inline.Push("b")
+	_ = inline.Push("a")
+	_ = inline.Push("b")
 	if len(batches) != 2 || len(batches[0]) != 1 || batches[0][0] != "a" {
 		t.Fatalf("inline batches = %#v", batches)
 	}
@@ -175,12 +175,12 @@ func TestBatcherInlineBufferMaxAndRegistry(t *testing.T) {
 	batches = nil
 	writer := NewBatcher(collector)
 	defer writer.Close()
-	writer.Push("a")
-	writer.Push("b")
+	_ = writer.Push("a")
+	_ = writer.Push("b")
 	if len(batches) != 0 || writer.Size() != 2 {
 		t.Fatalf("before flush batches=%d size=%d", len(batches), writer.Size())
 	}
-	writer.Flush()
+	_ = writer.Flush()
 	if len(batches) != 1 || len(batches[0]) != 2 || batches[0][0] != "a" || batches[0][1] != "b" {
 		t.Fatalf("after flush batches = %#v", batches)
 	}
@@ -191,11 +191,11 @@ func TestBatcherInlineBufferMaxAndRegistry(t *testing.T) {
 	batches = nil
 	early := NewBatcher(collector, BatcherOptions{MaxSize: 2})
 	defer early.Close()
-	early.Push("a")
+	_ = early.Push("a")
 	if len(batches) != 0 {
 		t.Fatal("should not flush before max size")
 	}
-	early.Push("b")
+	_ = early.Push("b")
 	if len(batches) != 1 || len(batches[0]) != 2 {
 		t.Fatalf("max size flush = %#v", batches)
 	}
@@ -203,7 +203,7 @@ func TestBatcherInlineBufferMaxAndRegistry(t *testing.T) {
 	batches = nil
 	reg := NewBatcher(collector)
 	defer reg.Close()
-	reg.Push("x")
+	_ = reg.Push("x")
 	FlushAll()
 	if len(batches) != 1 || batches[0][0] != "x" {
 		t.Fatalf("flush all = %#v", batches)
@@ -215,7 +215,7 @@ func TestBatcherInlineBufferMaxAndRegistry(t *testing.T) {
 		return nil
 	}, BatcherOptions{Interval: 20 * time.Millisecond})
 	defer background.Close()
-	background.Push("a")
+	_ = background.Push("a")
 	select {
 	case <-done:
 	case <-time.After(3 * time.Second):
@@ -246,7 +246,7 @@ func TestMailerHelpersAndDelivery(t *testing.T) {
 	if len(TestDeliveries) != 1 || TestDeliveries[0].To != "a@example.com" {
 		t.Fatalf("deliveries = %#v", TestDeliveries)
 	}
-	DeliverLater(msg)
+	_ = DeliverLater(msg)
 	if len(TestDeliveries) != 2 {
 		t.Fatalf("deliver later count = %d", len(TestDeliveries))
 	}

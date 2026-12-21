@@ -222,8 +222,12 @@ func TestApplicationStorageStaticAndRender(t *testing.T) {
 	if err := os.MkdirAll(appDir, 0o755); err != nil {
 		t.Fatal(err)
 	}
-	os.WriteFile(filepath.Join(root, "app", "layout.html"), []byte("<main>{{template \"content\" .}}</main>"), 0o644)
-	os.WriteFile(filepath.Join(root, "app", "products", "index.html"), []byte("<h1>{{.title}}</h1>"), 0o644)
+	if err := os.WriteFile(filepath.Join(root, "app", "layout.html"), []byte("<main>{{template \"content\" .}}</main>"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(root, "app", "products", "index.html"), []byte("<h1>{{.title}}</h1>"), 0o644); err != nil {
+		t.Fatal(err)
+	}
 
 	app := New(Config{Name: "App", Root: root})
 	app.SetLogger(log.New(io.Discard, "", 0))

@@ -214,9 +214,10 @@ func buildModuleFields(pairs [][2]string) ([]ModuleField, error) {
 			applyLine = fmt.Sprintf("if v, ok := values[%q].(time.Time); ok { m.%s = &v }", name, goName)
 		}
 		bindExpr := "m." + goName
-		if kind == "boolean" {
+		switch kind {
+		case "boolean":
 			bindExpr = "izengo.BoolInt(m." + goName + ")"
-		} else if kind == "datetime" || kind == "time" {
+		case "datetime", "time":
 			bindExpr = "izengo.TimeValue(m." + goName + ")"
 		}
 		rowAssign := ""
@@ -379,7 +380,7 @@ func (g *ModuleGenerator) Call() error {
 		if err := os.WriteFile(path, raw, 0o644); err != nil {
 			return err
 		}
-		fmt.Fprintln(os.Stdout, Created(rel))
+		outln(Created(rel))
 		return nil
 	}
 
@@ -446,13 +447,13 @@ func (g *ModuleGenerator) addRoutes(data ModuleData) error {
 	path := filepath.Join(g.Root, "main.go")
 	raw, err := os.ReadFile(path)
 	if err != nil {
-		fmt.Fprintln(os.Stdout, WarningText("could not find main.go; add the module routes manually:"))
-		fmt.Fprintln(os.Stdout, g.routesSnippet(data))
+		outln(WarningText("could not find main.go; add the module routes manually:"))
+		outln(g.routesSnippet(data))
 		return nil
 	}
 	source := string(raw)
 	if strings.Contains(source, `GET /`+g.Plural+`"`) {
-		fmt.Fprintln(os.Stdout, Skipped(fmt.Sprintf("routes (/%s already registered in main.go)", g.Plural)))
+		outln(Skipped(fmt.Sprintf("routes (/%s already registered in main.go)", g.Plural)))
 		return nil
 	}
 	importLine := fmt.Sprintf("\t%s \"%s/app/%s\"\n", g.Name, data.ModulePath, g.Name)
@@ -474,7 +475,7 @@ func (g *ModuleGenerator) addRoutes(data ModuleData) error {
 	if err := os.WriteFile(path, raw, 0o644); err != nil {
 		return err
 	}
-	fmt.Fprintln(os.Stdout, Updated(fmt.Sprintf("main.go (added /%s routes)", g.Plural)))
+	outln(Updated(fmt.Sprintf("main.go (added /%s routes)", g.Plural)))
 	return nil
 }
 
@@ -501,9 +502,9 @@ func insertBeforeLineMarker(source, marker, insertion string) string {
 }
 
 func (g *ModuleGenerator) summary() {
-	fmt.Fprintln(os.Stdout)
-	fmt.Fprintf(os.Stdout, "%s scaffolded in %s.\n", Heading("Module "+g.Namespace), Path("app/"+g.Name))
+	outln()
+	outf("%s scaffolded in %s.\n", Heading("Module "+g.Namespace), Path("app/"+g.Name))
 	if g.Options.Migration {
-		fmt.Fprintf(os.Stdout, "Run %s to create the %s table.\n", Step("izen migration migrate"), Path(g.Plural))
+		outf("Run %s to create the %s table.\n", Step("izen migration migrate"), Path(g.Plural))
 	}
 }

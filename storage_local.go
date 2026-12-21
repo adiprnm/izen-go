@@ -69,7 +69,7 @@ func (s *LocalStorage) Store(upload any, key string) (string, error) {
 	if err != nil {
 		return "", err
 	}
-	defer src.Close()
+	defer func() { _ = src.Close() }()
 	out, err := os.Create(dest)
 	if err != nil {
 		return "", err

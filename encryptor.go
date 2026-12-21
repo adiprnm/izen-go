@@ -89,7 +89,7 @@ func Decrypt(payload string) (string, error) {
 		}
 		salt = s
 	} else {
-		fmt.Fprintln(os.Stderr, "[Encryptor] legacy no-salt payload — re-save this secret to upgrade key derivation")
+		_, _ = fmt.Fprintln(os.Stderr, "[Encryptor] legacy no-salt payload — re-save this secret to upgrade key derivation")
 	}
 	key, err := deriveKey(salt)
 	if err != nil {

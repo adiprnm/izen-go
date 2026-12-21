@@ -17,7 +17,7 @@ const defaultDevPort = "3000"
 // Run dispatches a CLI invocation and returns the exit code.
 func Run(args []string) int {
 	if len(args) == 0 {
-		fmt.Fprintln(os.Stdout, usage())
+		outln(usage())
 		return 0
 	}
 	group := args[0]
@@ -46,14 +46,14 @@ func Run(args []string) int {
 	case "new", "init":
 		err = runProjectNew(rest)
 	case "version", "-v", "--version":
-		fmt.Fprintf(os.Stdout, "izen-go %s\n", izengo.Version)
+		outf("izen-go %s\n", izengo.Version)
 	case "-h", "--help", "help":
-		fmt.Fprintln(os.Stdout, usage())
+		outln(usage())
 	default:
 		err = fmt.Errorf("unknown command group: %s (run with --help)", group)
 	}
 	if err != nil {
-		fmt.Fprintln(os.Stderr, ErrorText(err.Error()))
+		errln(ErrorText(err.Error()))
 		return 1
 	}
 	return 0
@@ -76,11 +76,11 @@ func runMigration(action string, argv []string) error {
 			return err
 		}
 		if len(migrated) == 0 {
-			fmt.Fprintln(os.Stdout, Nothing("nothing to migrate"))
+			outln(Nothing("nothing to migrate"))
 			return nil
 		}
 		for _, file := range migrated {
-			fmt.Fprintln(os.Stdout, Migrated(file))
+			outln(Migrated(file))
 		}
 		return nil
 	case "rollback", "r":
@@ -95,11 +95,11 @@ func runMigration(action string, argv []string) error {
 			return err
 		}
 		if len(rolled) == 0 {
-			fmt.Fprintln(os.Stdout, Nothing("nothing to rollback"))
+			outln(Nothing("nothing to rollback"))
 			return nil
 		}
 		for _, file := range rolled {
-			fmt.Fprintln(os.Stdout, RolledBack(file))
+			outln(RolledBack(file))
 		}
 		return nil
 	case "status", "s":
@@ -108,11 +108,11 @@ func runMigration(action string, argv []string) error {
 			return err
 		}
 		for _, entry := range entries {
-			fmt.Fprintln(os.Stdout, MigrationStatusLine(entry.State, entry.File))
+			outln(MigrationStatusLine(entry.State, entry.File))
 		}
 		return nil
 	case "", "-h", "--help":
-		fmt.Fprintln(os.Stdout, usage())
+		outln(usage())
 		return nil
 	default:
 		return fmt.Errorf("unknown migration command: %s (run with --help)", action)
@@ -139,7 +139,7 @@ func WriteMigration(root, name, upSQL, downSQL string) (int64, error) {
 				rel = r
 			}
 		}
-		fmt.Fprintln(os.Stdout, Created(rel))
+		outln(Created(rel))
 	}
 	return version, nil
 }
@@ -149,7 +149,7 @@ func runModule(action string, argv []string) error {
 	case "new", "scaffold", "generate", "g":
 		return moduleNew(argv)
 	case "", "-h", "--help":
-		fmt.Fprintln(os.Stdout, usage())
+		outln(usage())
 		return nil
 	default:
 		return fmt.Errorf("unknown module command: %s (run with --help)", action)
@@ -197,7 +197,7 @@ func moduleNew(argv []string) error {
 
 func runProjectNew(argv []string) error {
 	if len(argv) == 0 || argv[0] == "-h" || argv[0] == "--help" {
-		fmt.Fprintln(os.Stdout, usage())
+		outln(usage())
 		return nil
 	}
 	force, tests := false, true
@@ -253,7 +253,7 @@ func runDev(argv []string) error {
 		case "-e", "--env":
 			appEnv = next()
 		case "-h", "--help":
-			fmt.Fprintln(os.Stdout, devUsage())
+			outln(devUsage())
 			return nil
 		default:
 			if strings.HasPrefix(arg, "-") {
@@ -277,7 +277,7 @@ func runDev(argv []string) error {
 	if appEnv != "" {
 		command = append(command, "--env", appEnv)
 	}
-	fmt.Fprintln(os.Stdout, Dim("$ "+strings.Join(command, " ")))
+	outln(Dim("$ " + strings.Join(command, " ")))
 	cmd := exec.Command(command[0], command[1:]...)
 	cmd.Dir = root
 	cmd.Stdin, cmd.Stdout, cmd.Stderr = os.Stdin, os.Stdout, os.Stderr
@@ -308,7 +308,7 @@ func runNative(argv []string) error {
 		if err := cmd.Run(); err != nil {
 			return fmt.Errorf("go build failed: %w", err)
 		}
-		fmt.Fprintln(os.Stdout, Built(relativeToRoot(root, filepath.Join(root, outName))))
+		outln(Built(relativeToRoot(root, filepath.Join(root, outName))))
 		return nil
 	case "run", "serve":
 		args := append([]string{"run", "."}, argv...)
@@ -323,17 +323,17 @@ func runNative(argv []string) error {
 		outName := filepath.Base(root)
 		path := filepath.Join(root, outName)
 		_ = os.Remove(path)
-		fmt.Fprintln(os.Stdout, Removed(relativeToRoot(root, path)))
+		outln(Removed(relativeToRoot(root, path)))
 		return nil
 	case "deploy":
 		return runKamal(append([]string{"deploy"}, argv...))
 	case "kamal":
 		return runKamal(argv)
 	case "generate", "pack":
-		fmt.Fprintln(os.Stdout, Dim("Go builds natively; there is no lowering step. Use `izen native build`."))
+		outln(Dim("Go builds natively; there is no lowering step. Use `izen native build`."))
 		return nil
 	case "", "-h", "--help":
-		fmt.Fprintln(os.Stdout, nativeUsage())
+		outln(nativeUsage())
 		return nil
 	default:
 		return fmt.Errorf("unknown native command: %s (run with --help)", action)
@@ -352,7 +352,7 @@ func runKamal(argv []string) error {
 		command = append(command, argv[0], "-c", config)
 		command = append(command, argv[1:]...)
 	}
-	fmt.Fprintln(os.Stdout, Dim("$ "+strings.Join(command, " ")))
+	outln(Dim("$ " + strings.Join(command, " ")))
 	cmd := exec.Command(command[0], command[1:]...)
 	cmd.Dir = izengo.Root()
 	cmd.Stdin, cmd.Stdout, cmd.Stderr = os.Stdin, os.Stdout, os.Stderr
@@ -482,3 +482,9 @@ func usage() string {
 		Heading("Environment:") + " APP_ENV=" + Path(izengo.DBEnv()),
 	}, "\n")
 }
+
+func outln(args ...any) { _, _ = fmt.Fprintln(os.Stdout, args...) }
+
+func outf(format string, args ...any) { _, _ = fmt.Fprintf(os.Stdout, format, args...) }
+
+func errln(args ...any) { _, _ = fmt.Fprintln(os.Stderr, args...) }

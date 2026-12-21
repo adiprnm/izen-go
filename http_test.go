@@ -34,7 +34,7 @@ func TestHTTPClientAllMethods(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	defer resp.Body.Close()
+	defer func() { _ = resp.Body.Close() }()
 	if resp.StatusCode != 200 {
 		t.Fatalf("status = %d", resp.StatusCode)
 	}
@@ -62,7 +62,7 @@ func TestHTTPClientAllMethods(t *testing.T) {
 		t.Fatalf("HTTPGet = %v %v", resp, err)
 	} else {
 		raw, _ := io.ReadAll(resp.Body)
-		resp.Body.Close()
+		_ = resp.Body.Close()
 		var parsed map[string]any
 		if json.Unmarshal(raw, &parsed) != nil || parsed["ok"] != true {
 			t.Fatalf("body = %q", raw)

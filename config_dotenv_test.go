@@ -19,7 +19,7 @@ func TestLoadYAMLWithERBEnv(t *testing.T) {
 		t.Fatal(err)
 	}
 	t.Setenv("TEST_BUCKET", "my-bucket")
-	os.Unsetenv("TEST_REGION")
+	_ = os.Unsetenv("TEST_REGION")
 
 	parsed, err := LoadYAML(path)
 	if err != nil {
@@ -31,7 +31,9 @@ func TestLoadYAMLWithERBEnv(t *testing.T) {
 	}
 
 	bad := filepath.Join(dir, "bad.yml")
-	os.WriteFile(bad, []byte("a: \"<%= RUBY_CODE %>\"\n"), 0o600)
+	if err := os.WriteFile(bad, []byte("a: \"<%= RUBY_CODE %>\"\n"), 0o600); err != nil {
+		t.Fatal(err)
+	}
 	if _, err := LoadYAML(bad); err == nil || !strings.Contains(err.Error(), "could not parse") {
 		t.Fatalf("expected parse error, got %v", err)
 	}
@@ -54,10 +56,14 @@ func TestDotenvParseAndLoad(t *testing.T) {
 
 	dir := t.TempDir()
 	path := filepath.Join(dir, ".env")
-	os.WriteFile(path, []byte("DOTENV_A=1\nDOTENV_B='two words'\n# c\n"), 0o600)
-	os.Setenv("DOTENV_A", "existing")
-	os.Unsetenv("DOTENV_B")
-	t.Cleanup(func() { os.Unsetenv("DOTENV_A"); os.Unsetenv("DOTENV_B") })
+	if err := os.WriteFile(path, []byte("DOTENV_A=1\nDOTENV_B='two words'\n# c\n"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.Setenv("DOTENV_A", "existing"); err != nil {
+		t.Fatal(err)
+	}
+	_ = os.Unsetenv("DOTENV_B")
+	t.Cleanup(func() { _ = os.Unsetenv("DOTENV_A"); _ = os.Unsetenv("DOTENV_B") })
 	if err := DotenvLoad(path); err != nil {
 		t.Fatal(err)
 	}

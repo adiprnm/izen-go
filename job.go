@@ -66,7 +66,7 @@ func ensureJobWorker() {
 						if rec := recover(); rec != nil {
 							stack := fmt.Sprintf("%v", rec)
 							_ = stack
-							fmt.Fprintf(os.Stderr, "[Job] %v\n%s\n", rec, firstLines(debug.Stack(), 5))
+							_, _ = fmt.Fprintf(os.Stderr, "[Job] %v\n%s\n", rec, firstLines(debug.Stack(), 5))
 						}
 					}()
 					fn()

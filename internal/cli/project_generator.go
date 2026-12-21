@@ -157,20 +157,20 @@ func (g *ProjectGenerator) write(rel, content string) error {
 	if err := os.WriteFile(path, raw, 0o644); err != nil {
 		return err
 	}
-	fmt.Fprintln(os.Stdout, Created(filepath.Join(g.Name, rel)))
+	outln(Created(filepath.Join(g.Name, rel)))
 	return nil
 }
 
 func (g *ProjectGenerator) summary() {
-	fmt.Fprintln(os.Stdout)
-	fmt.Fprintf(os.Stdout, "%s created in %s.\n", Heading("Project "+g.Title), Path(g.Name))
-	fmt.Fprintln(os.Stdout)
-	fmt.Fprintln(os.Stdout, Heading("Next steps:"))
-	fmt.Fprintf(os.Stdout, "  %s\n", Step("cd "+g.Name))
-	fmt.Fprintf(os.Stdout, "  %s\n", Step("go mod tidy"))
-	fmt.Fprintf(os.Stdout, "  %s\n", Step("izen migration migrate"))
-	fmt.Fprintf(os.Stdout, "  %s\n", Step("izen dev"))
-	fmt.Fprintln(os.Stdout)
-	fmt.Fprintf(os.Stdout, "Kamal deploy config written to %s with secrets in %s.\n",
+	outln()
+	outf("%s created in %s.\n", Heading("Project "+g.Title), Path(g.Name))
+	outln()
+	outln(Heading("Next steps:"))
+	outf("  %s\n", Step("cd "+g.Name))
+	outf("  %s\n", Step("go mod tidy"))
+	outf("  %s\n", Step("izen migration migrate"))
+	outf("  %s\n", Step("izen dev"))
+	outln()
+	outf("Kamal deploy config written to %s with secrets in %s.\n",
 		Path("config/deploy.yml"), Path(".kamal/secrets-common"))
 }

@@ -92,7 +92,9 @@ func TestStorageConfigAndErrors(t *testing.T) {
 		t.Fatalf("public = %q %q", StoragePublicURL(), StoragePublicDir())
 	}
 	bad := "test:\n  service: bogus\n"
-	os.WriteFile(filepath.Join(root, "config", "storage.yml"), []byte(bad), 0o644)
+	if err := os.WriteFile(filepath.Join(root, "config", "storage.yml"), []byte(bad), 0o644); err != nil {
+		t.Fatal(err)
+	}
 	StorageReset()
 	if _, err := StorageStore(UploadFromBytes("a.txt", []byte("abc"))); err == nil || !strings.Contains(err.Error(), "unknown storage service") {
 		t.Fatalf("expected unknown service error, got %v", err)
@@ -258,7 +260,7 @@ func TestBackupRun(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	defer file.Close()
+	defer func() { _ = file.Close() }()
 	gz, err := gzip.NewReader(file)
 	if err != nil {
 		t.Fatal(err)

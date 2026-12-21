@@ -62,7 +62,7 @@ func backupUploads(path string) error {
 	if err != nil {
 		return err
 	}
-	defer file.Close()
+	defer func() { _ = file.Close() }()
 	gz := gzip.NewWriter(file)
 	tw := tar.NewWriter(gz)
 

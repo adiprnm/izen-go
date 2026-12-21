@@ -152,13 +152,13 @@ func TestRateLimitFixedWindow(t *testing.T) {
 	if err != nil || !ok {
 		t.Fatalf("first = %v %v", ok, err)
 	}
-	RateLimitAllow("k", 3, 60*time.Second)
-	RateLimitAllow("k", 3, 60*time.Second)
+	_, _ = RateLimitAllow("k", 3, 60*time.Second)
+	_, _ = RateLimitAllow("k", 3, 60*time.Second)
 	if ok, _ := RateLimitAllow("k", 3, 60*time.Second); ok {
 		t.Fatal("fourth hit should be denied")
 	}
 	now := time.Date(2026, 1, 1, 0, 0, 0, 0, time.UTC)
-	RateLimitClear("w")
+	_ = RateLimitClear("w")
 	if ok, _ := RateLimitAllow("w", 1, 60*time.Second, now); !ok {
 		t.Fatal("window first should pass")
 	}
@@ -171,7 +171,7 @@ func TestRateLimitFixedWindow(t *testing.T) {
 	if ok, _ := RateLimitAllow("other", 1, 60*time.Second); !ok {
 		t.Fatal("keys should be independent")
 	}
-	RateLimitClear("k")
+	_ = RateLimitClear("k")
 	if count, _ := RateLimitCount("k"); count != 0 {
 		t.Fatalf("count after clear = %d", count)
 	}
