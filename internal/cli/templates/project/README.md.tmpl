@@ -1,0 +1,76 @@
+# <%  .Title %>
+
+Generated with izen new. A lightweight Go app on top of izen-go (SQLite, no
+ORM, no framework magic).
+
+## Setup
+
+~~~
+cp .env.example .env
+izen migration migrate
+izen dev
+~~~
+
+izen dev boots the Go development server on port 3000. Pass --port PORT /
+--host HOST to change the bind address.
+
+## Layout
+
+| Path | Purpose |
+|---|---|
+| main.go | Application entrypoint and routes |
+| app/ | Domain modules (model, contract, repository, controller, colocated views) |
+| app/layout.html | Shared html/template layout |
+| migrations/ | Versioned up/down SQL migrations |
+| config/database.yaml | SQLite path per APP_ENV |
+| config/storage.yml | Upload storage service per APP_ENV (default: local) |
+| storage/ | SQLite databases, the session secret and uploaded files |
+| config/deploy.yml | Kamal deploy config (git-ignored) |
+| Dockerfile | Image build for the deploy (tracked) |
+| .kamal/ | Kamal secrets (git-ignored) |
+
+## Adding a module
+
+~~~
+izen module new post title:string body:text
+izen migration migrate
+~~~
+
+## Rate limiting
+
+izen new scaffolds the rate_limits table (migration create_rate_limits).
+Rate-limit a route with app.RateLimit - the key is scoped to the client IP by
+default, and a denied request gets 429 + Retry-After:
+
+~~~go
+if !app.RateLimit(w, r, "login", izengo.RateLimitOptions{Limit: 10, Window: 300 * time.Second}) {
+	return
+}
+~~~
+
+Behind a reverse proxy use izengo.ClientIP (via app.ClientIP) instead of the
+socket address. Set TRUST_CLOUDFLARE=1 (only when the origin is reachable only
+through Cloudflare) and/or TRUSTED_PROXIES (comma-separated CIDRs).
+
+## Tests
+
+~~~
+go test ./...
+~~~
+
+## Deploy (Kamal)
+
+izen new scaffolds config/deploy.yml, Dockerfile, .dockerignore and
+.kamal/secrets-common for a Kamal deploy. Fill in the placeholder server, host
+and image, export the secrets, then deploy:
+
+~~~
+export SESSION_SECRET=$(openssl rand -hex 32)
+export APP_ENCRYPTION_KEY=$(openssl rand -hex 32)
+kamal -c config/deploy.yml setup
+kamal -c config/deploy.yml deploy
+~~~
+
+The SQLite database and session secret live on the <%  .Name %>_storage volume
+mounted at /app/storage, so redeploys keep their data. The Go binary is already
+a native executable, so there is no separate native build pipeline.

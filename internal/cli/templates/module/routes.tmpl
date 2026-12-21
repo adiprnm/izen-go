@@ -1,0 +1,10 @@
+	{
+		c := <%  .Package %>.NewController(app)
+		app.Handle("GET /<%  .Plural %>", c.Index)
+		app.Handle("POST /<%  .Plural %>", c.Create)
+		app.Handle("GET /<%  .Plural %>/new", c.New)
+		app.Handle("GET /<%  .Plural %>/{id}/edit", c.Edit)
+		app.Handle("GET /<%  .Plural %>/{id}", c.Show)
+		app.Handle("PUT /<%  .Plural %>/{id}", c.Update)
+		app.Handle("DELETE /<%  .Plural %>/{id}", c.Destroy)
+	}

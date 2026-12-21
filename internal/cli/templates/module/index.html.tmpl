@@ -1,0 +1,20 @@
+<h1><%  .Namespace %></h1>
+
+<p><a href="/<%  .Plural %>/new">Tambah data</a></p>
+
+<ul>
+{{range .items}}
+  <li>
+    <a href="/<%  .Plural %>/{{.ID}}">{{.<%  .Primary.GoName %>}}</a>
+    <a href="/<%  .Plural %>/{{.ID}}/edit">ubah</a>
+    <form method="post" action="/<%  .Plural %>/{{.ID}}" class="inline">
+      <input type="hidden" name="_method" value="delete">
+      <button type="submit">hapus</button>
+    </form>
+  </li>
+{{end}}
+</ul>
+
+{{if not .items}}
+  <p>Belum ada data.</p>
+{{end}}

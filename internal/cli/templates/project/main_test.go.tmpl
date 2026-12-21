@@ -1,0 +1,26 @@
+package main
+
+import (
+	"net/http"
+	"net/http/httptest"
+	"strings"
+	"testing"
+
+	izengo "github.com/adiprnm/izen-go"
+)
+
+func TestRootResponds(t *testing.T) {
+	izengo.SetRoot(".")
+	izengo.StorageReset()
+	app := NewApp()
+
+	rec := httptest.NewRecorder()
+	app.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, "/", nil))
+
+	if rec.Code != http.StatusOK {
+		t.Fatalf("status = %d, want 200", rec.Code)
+	}
+	if !strings.Contains(rec.Body.String(), "Hello from <%  .Title %>.") {
+		t.Fatalf("unexpected body: %q", rec.Body.String())
+	}
+}

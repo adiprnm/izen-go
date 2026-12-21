@@ -1,0 +1,14 @@
+package <%  .Package %>
+
+import (
+	"testing"
+<% if .HasTimeField %>	"time"
+<% end %>)
+
+func TestModelApplyValues(t *testing.T) {
+	item := &Model{}
+	item.ApplyValues(<%  .ModelValuesLiteral %>)
+	if <%  .PrimaryIsZero %> {
+		t.Fatalf("expected primary field to be set: %#v", item)
+	}
+}

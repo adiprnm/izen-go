@@ -1,0 +1,10 @@
+package <%  .Package %>
+
+import izengo "github.com/adiprnm/izen-go"
+
+// NewContract declares the parameters accepted on create/update.
+func NewContract() *izengo.Contract {
+	return izengo.NewContract(
+<% range .Fields %>		<%  .ContractFieldLiteral %>,
+<% end %>	)
+}

@@ -1,0 +1,8 @@
+<p><a href="/<%  .Plural %>">&larr; kembali</a></p>
+
+<h1>{{.item.<%  .Primary.GoName %>}}</h1>
+
+<dl>
+<% range .Fields %>  <dt><%  .Humanized %></dt>
+  <dd>{{.item.<%  .GoName %>}}</dd>
+<% end %></dl>

@@ -1,0 +1,21 @@
+<p><a href="/<%  .Plural %>">&larr; kembali</a></p>
+
+<h1>Tambah <%  .Namespace %></h1>
+
+{{if .errors}}
+  <ul class="errors">
+    {{range $field, $msgs := .errors}}
+      {{range $msgs}}
+        <li>{{$field}} {{.}}</li>
+      {{end}}
+    {{end}}
+  </ul>
+{{end}}
+
+<form method="post" action="/<%  .Plural %>">
+<% range .Fields %>  <label>
+    <%  .Humanized %>
+    <%  .FormInput %>
+  </label>
+<% end %>  <button type="submit">Simpan</button>
+</form>

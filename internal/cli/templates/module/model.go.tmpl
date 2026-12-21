@@ -1,0 +1,16 @@
+package <%  .Package %>
+
+import "time"
+
+// Model is the domain object for <%  .Namespace %>.
+type Model struct {
+	ID int64
+<% range .Fields %>	<%  .GoName %> <%  .GoType %>
+<% end %>	CreatedAt *time.Time
+	UpdatedAt *time.Time
+}
+
+// ApplyValues copies validated contract values onto the model.
+func (m *Model) ApplyValues(values map[string]any) {
+<% range .Fields %>	<%  .ApplyLine %>
+<% end %>}

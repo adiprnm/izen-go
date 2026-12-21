@@ -1,0 +1,99 @@
+# AGENTS.md
+
+Guidance for AI coding agents working in this repository - a **<%  .Title %>**
+app built on izen-go, a lightweight, module-first core for Go + SQLite.
+
+## What this is
+
+izen-go is plain Go: **no ORM**, **no framework magic**. Persistence is raw SQL
+over SQLite; routes are registered explicitly in main.go.
+
+## Commands
+
+~~~
+izen dev [--port PORT] [--host HOST]          # boot the dev server
+izen migration migrate                        # apply all pending migrations
+izen migration rollback [STEP]                # roll back the last STEP (default 1)
+izen migration status                         # show applied / pending
+izen migration generate NAME                  # write an empty up/down pair
+izen module new NAME field:type ...           # scaffold a domain module
+go test ./...                                 # run the test suite
+go build .                                    # build the binary
+~~~
+
+APP_ENV selects the environment (defaults to development; tests use test).
+
+## Layout
+
+| Path | Purpose |
+|---|---|
+| main.go | Application setup, routes and server bootstrap |
+| app/<module>/ | A domain module: model, contract, repository, controller, views, colocated tests |
+| app/layout.html | Shared html/template layout |
+| migrations/ | Versioned NNNNNN_name.up.sql / .down.sql migrations |
+| config/database.yaml | SQLite path per APP_ENV |
+| config/storage.yml | Upload storage service per APP_ENV (default: local) |
+| storage/ | SQLite databases, the session secret and uploaded files |
+
+## Conventions
+
+### Modules
+
+izen module new post title:string body:text creates a module with four layers.
+The **module name is singular**; the SQL table and routes are plural.
+
+- **Model** - a typed value object with ApplyValues, no persistence.
+- **Contract** - params validation via izengo.NewContract / ContractField; Call
+  returns a result with Success(), Values and Errors.
+- **Repository** - all database access, raw SQL (izengo.Repository helpers).
+- **Controller** - orchestrates the request, renders views and sets flash.
+
+Data flow:
+
+- read: controller -> repository -> view
+- write: controller -> contract -> model -> repository -> view
+
+### Views
+
+Go html/template files live next to the module (app/<module>/index.html,
+show.html, new.html, edit.html) and render inside app/layout.html.
+
+### Uploads
+
+Store uploaded files with izengo.StorageStore, which writes through the service
+named in config/storage.yml (default: local, under storage/uploads, served at
+/uploads):
+
+~~~go
+key, err := izengo.StorageStore(upload, "")
+url, err := izengo.StorageURL(key)
+~~~
+
+Persist the returned key in the database and derive the URL from it. Swap the
+service (e.g. an S3-compatible bucket) in config/storage.yml without changing
+callers; S3 credentials belong in the S3_* env vars.
+
+### Routes
+
+Routes are registered in main.go on the ServeMux-style application
+(app.Handle("GET /posts", c.Index)). izen module new inserts the module import
+and routes just above the // cli:module-imports and // cli:module-routes
+markers, so leave those markers in place.
+
+### Migrations
+
+Add schema changes as a versioned up/down pair under migrations/. Use
+izen migration generate NAME (or izen module new) and run izen migration migrate.
+
+### Tests
+
+Go testing. Colocate *_test.go with the module under app/<module>/.
+
+## Rules
+
+- Keep SQL inside repositories and validation inside contracts.
+- Never commit .env, SQLite databases, storage/session_secret, uploaded files
+  under storage/uploads, or config/deploy*.yml (all git-ignored).
+- Configuration lives in config/database.yaml, config/storage.yml and .env
+  (loaded by izengo.DotenvLoad). Both YAML files can interpolate the
+  environment with ENV["KEY"] or ENV.fetch("KEY", "default").

@@ -1,0 +1,29 @@
+package <%  .Package %>
+
+import "testing"
+
+func TestContractAcceptsValidParams(t *testing.T) {
+	result := NewContract().Call(<%  .ValidParamsLiteral %>)
+	if !result.Success() {
+		t.Fatalf("expected success, got %v", result.Errors.FullMessages())
+	}
+}
+<% if .FirstRequired %>
+func TestContractRequires<%  .FirstRequired.GoName %>(t *testing.T) {
+	params := <%  .ValidParamsLiteral %>
+	params["<%  .FirstRequired.Name %>"] = ""
+	result := NewContract().Call(params)
+	if result.Success() {
+		t.Fatal("expected failure when required field is blank")
+	}
+	found := false
+	for _, msg := range result.Errors["<%  .FirstRequired.Name %>"] {
+		if msg == "wajib diisi" {
+			found = true
+		}
+	}
+	if !found {
+		t.Fatalf("expected wajib diisi, got %v", result.Errors["<%  .FirstRequired.Name %>"])
+	}
+}
+<% end %>

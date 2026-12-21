@@ -1,0 +1,25 @@
+# syntax=docker/dockerfile:1
+# Production image for <%  .Title %> (Go).
+#
+# Built from the project root by Kamal (see config/deploy.yml). SQLite databases
+# and the session secret live on the <%  .Name %>_storage volume mounted at
+# /app/storage, so redeploys keep their data.
+
+# ---- build -------------------------------------------------------------------
+FROM golang:1.27-alpine AS build
+WORKDIR /src
+COPY . .
+RUN go mod tidy && CGO_ENABLED=0 go build -o /out/app .
+
+# ---- runtime -----------------------------------------------------------------
+FROM alpine:3.20
+RUN apk add --no-cache ca-certificates \
+ && adduser -D -u 1001 app
+WORKDIR /app
+COPY --from=build /out/app /app/app
+RUN mkdir -p /app/storage && chown -R app:app /app
+USER app
+VOLUME /app/storage
+EXPOSE 3000
+ENV APP_ENV=production PORT=3000
+CMD ["/app/app"]

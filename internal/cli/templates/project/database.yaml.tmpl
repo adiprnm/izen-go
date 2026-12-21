@@ -1,0 +1,14 @@
+# SQLite database path per environment. Values can interpolate the environment
+# with ENV["KEY"] or ENV.fetch("KEY", "default") expressions, the way Rails'
+# config files work:
+#
+#   production:
+#     path: ENV.fetch("DATABASE_PATH", "storage/production.db")
+development:
+  path: storage/development.db
+
+test:
+  path: storage/test.db
+
+production:
+  path: storage/production.db

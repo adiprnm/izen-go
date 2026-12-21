@@ -1,0 +1,146 @@
+package <%  .Package %>
+
+import (
+	"net/http"
+
+	izengo "github.com/adiprnm/izen-go"
+)
+
+// Controller handles HTTP requests for <%  .Namespace %>.
+type Controller struct {
+	App        *izengo.Application
+	Repository *Repository
+}
+
+func NewController(app *izengo.Application) *Controller {
+	return &Controller{App: app, Repository: NewRepository()}
+}
+
+func (c *Controller) Index(w http.ResponseWriter, r *http.Request) {
+	items, err := c.Repository.All()
+	if err != nil {
+		http.Error(w, err.Error(), http.StatusInternalServerError)
+		return
+	}
+	_ = c.App.Render(w, r, "<%  .Name %>/index", map[string]any{
+		"title": "<%  .Namespace %>",
+		"items": items,
+	})
+}
+
+func (c *Controller) Show(w http.ResponseWriter, r *http.Request) {
+	id, err := izengo.PathInt(r, "id")
+	if err != nil {
+		http.Error(w, "Not found", http.StatusNotFound)
+		return
+	}
+	item, err := c.Repository.Find(id)
+	if err != nil {
+		http.Error(w, err.Error(), http.StatusInternalServerError)
+		return
+	}
+	if item == nil {
+		http.Error(w, "Not found", http.StatusNotFound)
+		return
+	}
+	_ = c.App.Render(w, r, "<%  .Name %>/show", map[string]any{
+		"title": "Detail <%  .Namespace %>",
+		"item":  item,
+	})
+}
+
+func (c *Controller) New(w http.ResponseWriter, r *http.Request) {
+	_ = c.App.Render(w, r, "<%  .Name %>/new", map[string]any{
+		"title":  "Tambah <%  .Namespace %>",
+		"item":   &Model{},
+		"errors": map[string][]string{},
+	})
+}
+
+func (c *Controller) Create(w http.ResponseWriter, r *http.Request) {
+	result := NewContract().Call(izengo.FormMap(r))
+	if result.Success() {
+		item := &Model{}
+		item.ApplyValues(result.Values)
+		if _, err := c.Repository.Create(item); err != nil {
+			http.Error(w, err.Error(), http.StatusInternalServerError)
+			return
+		}
+		izengo.FlashSet(r, "notice", "Data <%  .Namespace %> berhasil dibuat.")
+		http.Redirect(w, r, "/<%  .Plural %>", http.StatusFound)
+		return
+	}
+	_ = c.App.Render(w, r, "<%  .Name %>/new", map[string]any{
+		"title":  "Tambah <%  .Namespace %>",
+		"item":   &Model{},
+		"errors": result.Errors.ToMap(),
+	})
+}
+
+func (c *Controller) Edit(w http.ResponseWriter, r *http.Request) {
+	id, err := izengo.PathInt(r, "id")
+	if err != nil {
+		http.Error(w, "Not found", http.StatusNotFound)
+		return
+	}
+	item, err := c.Repository.Find(id)
+	if err != nil {
+		http.Error(w, err.Error(), http.StatusInternalServerError)
+		return
+	}
+	if item == nil {
+		http.Error(w, "Not found", http.StatusNotFound)
+		return
+	}
+	_ = c.App.Render(w, r, "<%  .Name %>/edit", map[string]any{
+		"title":  "Ubah <%  .Namespace %>",
+		"item":   item,
+		"errors": map[string][]string{},
+	})
+}
+
+func (c *Controller) Update(w http.ResponseWriter, r *http.Request) {
+	id, err := izengo.PathInt(r, "id")
+	if err != nil {
+		http.Error(w, "Not found", http.StatusNotFound)
+		return
+	}
+	result := NewContract().Call(izengo.FormMap(r))
+	if result.Success() {
+		item := &Model{ID: id}
+		item.ApplyValues(result.Values)
+		if _, err := c.Repository.Update(item); err != nil {
+			http.Error(w, err.Error(), http.StatusInternalServerError)
+			return
+		}
+		izengo.FlashSet(r, "notice", "Data <%  .Namespace %> berhasil diperbarui.")
+		http.Redirect(w, r, "/<%  .Plural %>", http.StatusFound)
+		return
+	}
+	_ = c.App.Render(w, r, "<%  .Name %>/edit", map[string]any{
+		"title":  "Ubah <%  .Namespace %>",
+		"item":   &Model{ID: id},
+		"errors": result.Errors.ToMap(),
+	})
+}
+
+func (c *Controller) Destroy(w http.ResponseWriter, r *http.Request) {
+	id, err := izengo.PathInt(r, "id")
+	if err != nil {
+		http.Error(w, "Not found", http.StatusNotFound)
+		return
+	}
+	item, err := c.Repository.Find(id)
+	if err != nil {
+		http.Error(w, err.Error(), http.StatusInternalServerError)
+		return
+	}
+	if item != nil {
+		if _, err := c.Repository.Delete(item); err != nil {
+			http.Error(w, err.Error(), http.StatusInternalServerError)
+			return
+		}
+	}
+	izengo.FlashSet(r, "notice", "Data <%  .Namespace %> berhasil dihapus.")
+	http.Redirect(w, r, "/<%  .Plural %>", http.StatusFound)
+}

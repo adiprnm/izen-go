@@ -1,0 +1,69 @@
+package <%  .Package %>
+
+import izengo "github.com/adiprnm/izen-go"
+
+// Repository owns all database access for <%  .Namespace %>.
+type Repository struct {
+	*izengo.Repository
+}
+
+func NewRepository() *Repository {
+	return &Repository{Repository: izengo.NewRepository()}
+}
+
+func (r *Repository) All() ([]*Model, error) {
+	rows, err := r.Query("SELECT * FROM <%  .Plural %> ORDER BY id DESC")
+	if err != nil {
+		return nil, err
+	}
+	items := make([]*Model, 0, len(rows))
+	for _, row := range rows {
+		items = append(items, modelFromRow(row))
+	}
+	return items, nil
+}
+
+func (r *Repository) Find(id int64) (*Model, error) {
+	row, err := r.FindOne("SELECT * FROM <%  .Plural %> WHERE id = ? LIMIT 1", id)
+	if err != nil || row == nil {
+		return nil, err
+	}
+	return modelFromRow(row), nil
+}
+
+func (r *Repository) Create(m *Model) (*Model, error) {
+	row, err := r.FindOne("INSERT INTO <%  .Plural %> (<%  .FieldNamesCSV %>) VALUES (<%  .PlaceholdersCSV %>) RETURNING *",
+		<%  .BindArgsExprsCSV %>)
+	if err != nil || row == nil {
+		return nil, err
+	}
+	return modelFromRow(row), nil
+}
+
+func (r *Repository) Update(m *Model) (*Model, error) {
+	row, err := r.FindOne("UPDATE <%  .Plural %> SET <%  .UpdateSetSQL %>, updated_at = datetime('now') WHERE id = ? RETURNING *",
+		<%  .BindArgsExprsCSV %>, m.ID)
+	if err != nil || row == nil {
+		return nil, err
+	}
+	return modelFromRow(row), nil
+}
+
+func (r *Repository) Delete(m *Model) (bool, error) {
+	res, err := r.Exec("DELETE FROM <%  .Plural %> WHERE id = ?", m.ID)
+	if err != nil {
+		return false, err
+	}
+	n, _ := res.RowsAffected()
+	return n > 0, nil
+}
+
+func modelFromRow(row map[string]any) *Model {
+	m := &Model{
+		ID:        izengo.RowInt(row, "id"),
+		CreatedAt: izengo.RowTime(row, "created_at"),
+		UpdatedAt: izengo.RowTime(row, "updated_at"),
+	}
+<% range .Fields %>	<%  .RowAssignLine %>
+<% end %>	return m
+}

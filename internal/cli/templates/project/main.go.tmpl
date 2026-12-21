@@ -1,0 +1,55 @@
+package main
+
+import (
+	"flag"
+	"log"
+	"net"
+	"net/http"
+	"os"
+
+	izengo "github.com/adiprnm/izen-go"
+	// cli:module-imports
+)
+
+func main() {
+	port := flag.String("port", envOr("PORT", "3000"), "port to bind")
+	host := flag.String("host", os.Getenv("HOST"), "host/interface to bind")
+	appEnv := flag.String("env", "", "APP_ENV to run under")
+	flag.Parse()
+
+	if *appEnv != "" {
+		_ = os.Setenv("APP_ENV", *appEnv)
+	}
+	izengo.SetRoot(".")
+	_ = izengo.DotenvLoad("")
+	izengo.SchedulerStart()
+
+	addr := net.JoinHostPort(*host, *port)
+	log.Printf("[<%  .Name %>] listening on %s", addr)
+	if err := http.ListenAndServe(addr, NewApp()); err != nil {
+		log.Fatal(err)
+	}
+}
+
+func NewApp() *izengo.Application {
+	app := izengo.New(izengo.Config{Name: "app"})
+
+	// Liveness/readiness probe: JSON with database status and latest migration.
+	app.Handle("GET /health", app.HealthHandler)
+
+	app.Handle("GET /{$}", func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Content-Type", "text/plain; charset=utf-8")
+		_, _ = w.Write([]byte("Hello from <%  .Title %>."))
+	})
+
+	// Generated module routes are inserted below this marker.
+	// cli:module-routes
+	return app
+}
+
+func envOr(key, fallback string) string {
+	if v := os.Getenv(key); v != "" {
+		return v
+	}
+	return fallback
+}

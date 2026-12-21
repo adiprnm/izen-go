@@ -1,0 +1,145 @@
+package <%  .Package %>
+
+import (
+	"net/http"
+	"net/http/httptest"
+	"net/url"
+	"path/filepath"
+	"strings"
+	"testing"
+<% if .HasTimeField %>	"time"
+<% end %>
+	izengo "github.com/adiprnm/izen-go"
+)
+
+func newTestApp(t *testing.T) *izengo.Application {
+	t.Helper()
+	viewsDir, err := filepath.Abs(filepath.Join("..", "..", "app"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	app := izengo.New(izengo.Config{Name: "app", Root: izengo.Root()})
+	app.Views = viewsDir
+	c := NewController(app)
+	app.Handle("GET /<%  .Plural %>", c.Index)
+	app.Handle("POST /<%  .Plural %>", c.Create)
+	app.Handle("GET /<%  .Plural %>/new", c.New)
+	app.Handle("GET /<%  .Plural %>/{id}/edit", c.Edit)
+	app.Handle("GET /<%  .Plural %>/{id}", c.Show)
+	app.Handle("PUT /<%  .Plural %>/{id}", c.Update)
+	app.Handle("DELETE /<%  .Plural %>/{id}", c.Destroy)
+	return app
+}
+
+func validTestForm() url.Values {
+	form := url.Values{}
+<% range .Fields %>	form.Set("<%  .Name %>", "<%  .SampleParam %>")
+<% end %>	return form
+}
+
+func postForm(t *testing.T, app *izengo.Application, path string, form url.Values) *httptest.ResponseRecorder {
+	t.Helper()
+	req := httptest.NewRequest(http.MethodPost, path, strings.NewReader(form.Encode()))
+	req.Header.Set("Content-Type", "application/x-www-form-urlencoded")
+	rec := httptest.NewRecorder()
+	app.ServeHTTP(rec, req)
+	return rec
+}
+
+func TestControllerIndex(t *testing.T) {
+	app := newTestApp(t)
+	rec := httptest.NewRecorder()
+	app.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, "/<%  .Plural %>", nil))
+	if rec.Code != http.StatusOK {
+		t.Fatalf("status = %d, want 200", rec.Code)
+	}
+}
+
+func TestControllerNew(t *testing.T) {
+	app := newTestApp(t)
+	rec := httptest.NewRecorder()
+	app.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, "/<%  .Plural %>/new", nil))
+	if rec.Code != http.StatusOK {
+		t.Fatalf("status = %d, want 200", rec.Code)
+	}
+}
+
+func TestControllerCreateValid(t *testing.T) {
+	app := newTestApp(t)
+	rec := postForm(t, app, "/<%  .Plural %>", validTestForm())
+	if rec.Code != http.StatusFound {
+		t.Fatalf("status = %d, want 302 (body: %s)", rec.Code, rec.Body.String())
+	}
+	if got := rec.Header().Get("Location"); got != "/<%  .Plural %>" {
+		t.Fatalf("location = %q, want /<%  .Plural %>", got)
+	}
+}
+<% if .FirstRequired %>
+func TestControllerCreateInvalid(t *testing.T) {
+	app := newTestApp(t)
+	form := validTestForm()
+	form.Set("<%  .FirstRequired.Name %>", "")
+	rec := postForm(t, app, "/<%  .Plural %>", form)
+	if rec.Code != http.StatusOK {
+		t.Fatalf("status = %d, want 200", rec.Code)
+	}
+	if !strings.Contains(rec.Body.String(), "wajib diisi") {
+		t.Fatalf("expected error in body: %s", rec.Body.String())
+	}
+}
+<% end %>
+func TestControllerShowNotFound(t *testing.T) {
+	app := newTestApp(t)
+	rec := httptest.NewRecorder()
+	app.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, "/<%  .Plural %>/999999", nil))
+	if rec.Code != http.StatusNotFound {
+		t.Fatalf("status = %d, want 404", rec.Code)
+	}
+}
+
+func TestControllerUpdateWithOverride(t *testing.T) {
+	app := newTestApp(t)
+	repo := NewRepository()
+	item := &Model{}
+	item.ApplyValues(<%  .ModelValuesLiteral %>)
+	created, err := repo.Create(item)
+	if err != nil {
+		t.Fatalf("create: %v", err)
+	}
+	form := validTestForm()
+	form.Set("_method", "put")
+	rec := postForm(t, app, "/<%  .Plural %>/"+itoa(created.ID), form)
+	if rec.Code != http.StatusFound {
+		t.Fatalf("status = %d, want 302 (body: %s)", rec.Code, rec.Body.String())
+	}
+}
+
+func TestControllerDestroyWithOverride(t *testing.T) {
+	app := newTestApp(t)
+	repo := NewRepository()
+	item := &Model{}
+	item.ApplyValues(<%  .ModelValuesLiteral %>)
+	created, err := repo.Create(item)
+	if err != nil {
+		t.Fatalf("create: %v", err)
+	}
+	form := url.Values{"_method": {"delete"}}
+	rec := postForm(t, app, "/<%  .Plural %>/"+itoa(created.ID), form)
+	if rec.Code != http.StatusFound {
+		t.Fatalf("status = %d, want 302 (body: %s)", rec.Code, rec.Body.String())
+	}
+}
+
+func itoa(n int64) string {
+	if n == 0 {
+		return "0"
+	}
+	var buf [20]byte
+	i := len(buf)
+	for n > 0 {
+		i--
+		buf[i] = byte('0' + n%10)
+		n /= 10
+	}
+	return string(buf[i:])
+}
