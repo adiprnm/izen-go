@@ -93,7 +93,7 @@ Go testing. Colocate *_test.go with the module under app/<module>/.
 
 - Keep SQL inside repositories and validation inside contracts.
 - Never commit .env, SQLite databases, storage/session_secret, uploaded files
-  under storage/uploads, or config/deploy*.yml (all git-ignored).
+  under storage/uploads (all git-ignored).
 - Configuration lives in config/database.yaml, config/storage.yml and .env
   (loaded by izengo.DotenvLoad). Both YAML files can interpolate the
   environment with ENV["KEY"] or ENV.fetch("KEY", "default").

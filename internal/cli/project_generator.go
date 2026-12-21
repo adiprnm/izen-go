@@ -133,12 +133,6 @@ func (g *ProjectGenerator) Call() error {
 			return err
 		}
 	}
-	if err := g.write("config/deploy.yml", kamalDeployYml(g.Name)); err != nil {
-		return err
-	}
-	if err := g.write(".kamal/secrets-common", kamalSecrets()); err != nil {
-		return err
-	}
 	g.summary()
 	return nil
 }
@@ -170,7 +164,4 @@ func (g *ProjectGenerator) summary() {
 	outf("  %s\n", Step("go mod tidy"))
 	outf("  %s\n", Step("izen migration migrate"))
 	outf("  %s\n", Step("izen dev"))
-	outln()
-	outf("Kamal deploy config written to %s with secrets in %s.\n",
-		Path("config/deploy.yml"), Path(".kamal/secrets-common"))
 }

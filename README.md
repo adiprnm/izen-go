@@ -58,7 +58,7 @@ Note: Go package names cannot contain a hyphen, so the module is
 ### Intentional differences
 
 - **No Spinel native lowering**: Go builds a native binary with `go build`;
-  `izen native build/run/clean/deploy/kamal` wrap `go build`, `go run`, Kamal.
+  `izen native build/run/clean` wrap `go build`, `go run` and binary cleanup.
 - **Views** are Go `html/template` files (`app/<view>.html`, shared
   `app/layout.html` with `{{template "content" .}}`), not ERB.
 - **Request cache** is carried by `context.Context` instead of thread-local
@@ -86,15 +86,14 @@ izen module new post title:string --no-test --no-views --no-migration --no-route
 izen native build                          # go build -o <project> .
 izen native run                            # go run .
 izen native clean                          # remove built binary
-izen native deploy                         # kamal deploy -c config/deploy.yml
-izen native kamal ARGS                     # raw Kamal escape hatch
 ```
 
 `izen new NAME` scaffolds `go.mod`, `main.go`, `main_test.go`,
 `config/database.yaml`, `config/storage.yml`, `migrations/000001_create_rate_limits.*`,
 `app/layout.html`, `Dockerfile`, `.dockerignore`, `.gitignore`,
-`.env.example`, `README.md`, `AGENTS.md`, `config/deploy.yml` and
-`.kamal/secrets-common`. If a sibling `../izen-go` module (or
+`.env.example`, `README.md` and `AGENTS.md`. Deploy config is intentionally not
+scaffolded (use your own setup, e.g. `kamal init`, when ready). If a sibling
+`../izen-go` module (or
 `IZEN_GO_LOCAL_PATH`) is present, the generated `go.mod` includes a local
 `replace` directive. Pass `--force` to scaffold into a non-empty directory or
 `--no-test` to skip test files.

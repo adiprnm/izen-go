@@ -62,11 +62,11 @@ func TestProjectGeneratorScaffolds(t *testing.T) {
 	}
 	expected := []string{
 		"go.mod", "main.go", "main_test.go", "app/layout.html",
-		"config/database.yaml", "config/storage.yml", "config/deploy.yml",
+		"config/database.yaml", "config/storage.yml",
 		"migrations/000001_create_rate_limits.up.sql",
 		"migrations/000001_create_rate_limits.down.sql",
 		"Dockerfile", ".dockerignore", ".gitignore", ".env.example",
-		"README.md", "AGENTS.md", ".kamal/secrets-common",
+		"README.md", "AGENTS.md",
 		"storage/uploads/.gitkeep", "app/.gitkeep",
 	}
 	for _, rel := range expected {

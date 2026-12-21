@@ -1,9 +1,8 @@
 # syntax=docker/dockerfile:1
 # Production image for <%  .Title %> (Go).
 #
-# Built from the project root by Kamal (see config/deploy.yml). SQLite databases
-# and the session secret live on the <%  .Name %>_storage volume mounted at
-# /app/storage, so redeploys keep their data.
+# Built from the project root. SQLite databases and the session secret live on
+# the /app/storage volume, so redeploys keep their data.
 
 # ---- build -------------------------------------------------------------------
 FROM golang:1.27-alpine AS build

@@ -325,10 +325,6 @@ func runNative(argv []string) error {
 		_ = os.Remove(path)
 		outln(Removed(relativeToRoot(root, path)))
 		return nil
-	case "deploy":
-		return runKamal(append([]string{"deploy"}, argv...))
-	case "kamal":
-		return runKamal(argv)
 	case "generate", "pack":
 		outln(Dim("Go builds natively; there is no lowering step. Use `izen native build`."))
 		return nil
@@ -338,28 +334,6 @@ func runNative(argv []string) error {
 	default:
 		return fmt.Errorf("unknown native command: %s (run with --help)", action)
 	}
-}
-
-func runKamal(argv []string) error {
-	config := "config/deploy.yml"
-	if _, err := os.Stat(filepath.Join(izengo.Root(), config)); err != nil {
-		return fmt.Errorf("no %s found — run `izen new` first", config)
-	}
-	command := []string{"kamal"}
-	if len(argv) == 0 {
-		command = append(command, "-c", config)
-	} else {
-		command = append(command, argv[0], "-c", config)
-		command = append(command, argv[1:]...)
-	}
-	outln(Dim("$ " + strings.Join(command, " ")))
-	cmd := exec.Command(command[0], command[1:]...)
-	cmd.Dir = izengo.Root()
-	cmd.Stdin, cmd.Stdout, cmd.Stderr = os.Stdin, os.Stdout, os.Stderr
-	if err := cmd.Run(); err != nil {
-		return fmt.Errorf("could not run `kamal` — is it installed and on PATH? (%v)", err)
-	}
-	return nil
 }
 
 func relativeToRoot(root, path string) string {
@@ -425,8 +399,6 @@ func nativeUsage() string {
 		helpEntry("native build", "build the binary with go build"),
 		helpEntry("native run", "boot the app with go run"),
 		helpEntry("native clean", "remove the built binary"),
-		helpEntry("native deploy [ARGS]", "deploy with Kamal (config/deploy.yml)"),
-		helpEntry("native kamal ARGS", "run any Kamal command"),
 	}, "\n")
 }
 
@@ -454,8 +426,6 @@ func usage() string {
 		helpEntry("native build", "build the binary with go build"),
 		helpEntry("native run", "boot the app with go run"),
 		helpEntry("native clean", "remove the built binary"),
-		helpEntry("native deploy", "deploy with Kamal"),
-		helpEntry("native kamal ARGS", "run any Kamal command"),
 		"",
 		Heading("New options:"),
 		helpFlag("--no-test", "skip test files"),

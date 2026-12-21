@@ -25,9 +25,7 @@ izen dev boots the Go development server on port 3000. Pass --port PORT /
 | config/database.yaml | SQLite path per APP_ENV |
 | config/storage.yml | Upload storage service per APP_ENV (default: local) |
 | storage/ | SQLite databases, the session secret and uploaded files |
-| config/deploy.yml | Kamal deploy config (git-ignored) |
-| Dockerfile | Image build for the deploy (tracked) |
-| .kamal/ | Kamal secrets (git-ignored) |
+| Dockerfile | Image build for deployment (tracked) |
 
 ## Adding a module
 
@@ -58,19 +56,10 @@ through Cloudflare) and/or TRUSTED_PROXIES (comma-separated CIDRs).
 go test ./...
 ~~~
 
-## Deploy (Kamal)
+## Deploy
 
-izen new scaffolds config/deploy.yml, Dockerfile, .dockerignore and
-.kamal/secrets-common for a Kamal deploy. Fill in the placeholder server, host
-and image, export the secrets, then deploy:
-
-~~~
-export SESSION_SECRET=$(openssl rand -hex 32)
-export APP_ENCRYPTION_KEY=$(openssl rand -hex 32)
-kamal -c config/deploy.yml setup
-kamal -c config/deploy.yml deploy
-~~~
-
-The SQLite database and session secret live on the <%  .Name %>_storage volume
-mounted at /app/storage, so redeploys keep their data. The Go binary is already
-a native executable, so there is no separate native build pipeline.
+Deployment config is not scaffolded. Add your own when ready (for example run
+`kamal init`). The Dockerfile at the project root builds the Go binary, and the
+SQLite database and session secret live under /app/storage so redeploys keep
+their data. The Go binary is already a native executable, so there is no
+separate native build pipeline.
