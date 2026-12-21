@@ -1,0 +1,6 @@
+/izen
+/storage/
+*.db
+*.db-shm
+*.db-wal
+.env
