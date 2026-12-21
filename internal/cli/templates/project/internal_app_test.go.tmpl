@@ -1,4 +1,4 @@
-package main
+package app
 
 import (
 	"net/http"
@@ -10,17 +10,17 @@ import (
 )
 
 func TestRootResponds(t *testing.T) {
-	izengo.SetRoot(".")
+	izengo.SetRoot("../..")
 	izengo.StorageReset()
-	app := NewApp()
+	application := New()
 
 	rec := httptest.NewRecorder()
-	app.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, "/", nil))
+	application.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, "/", nil))
 
 	if rec.Code != http.StatusOK {
 		t.Fatalf("status = %d, want 200", rec.Code)
 	}
-	if !strings.Contains(rec.Body.String(), "Hello from <%  .Title %>.") {
+	if !strings.Contains(rec.Body.String(), "Hello from <% .Title %>.") {
 		t.Fatalf("unexpected body: %q", rec.Body.String())
 	}
 }

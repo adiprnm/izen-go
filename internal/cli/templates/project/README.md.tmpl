@@ -18,9 +18,11 @@ izen dev boots the Go development server on port 3000. Pass --port PORT /
 
 | Path | Purpose |
 |---|---|
-| main.go | Application entrypoint and routes |
-| app/ | Domain modules (model, contract, repository, controller, colocated views) |
-| app/layout.html | Shared html/template layout |
+| cmd/<%  .Name %>/main.go | Application entrypoint (flags, server bootstrap) |
+| internal/app/app.go | Application setup and routes |
+| internal/<module>/ | Domain modules (model, contract, repository, controller, colocated views) |
+| internal/layout.html | Shared html/template layout |
+| internal/errors/ | Optional 404/500 views (not_found.html, error.html) |
 | migrations/ | Versioned up/down SQL migrations |
 | config/database.yaml | SQLite path per APP_ENV |
 | config/storage.yml | Upload storage service per APP_ENV (default: local) |

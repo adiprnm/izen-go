@@ -59,8 +59,9 @@ Note: Go package names cannot contain a hyphen, so the module is
 
 - **No Spinel native lowering**: Go builds a native binary with `go build`;
   `izen native build/run/clean` wrap `go build`, `go run` and binary cleanup.
-- **Views** are Go `html/template` files (`app/<view>.html`, shared
-  `app/layout.html` with `{{template "content" .}}`), not ERB.
+- **Views** are Go `html/template` files under the configured views dir
+  (generated projects use `internal/<module>/<view>.html` with shared
+  `internal/layout.html` and `{{template "content" .}}`), not ERB.
 - **Request cache** is carried by `context.Context` instead of thread-local
   state.
 - **Session secret / database connection** are process-level Go values rather
@@ -88,20 +89,23 @@ izen native run                            # go run .
 izen native clean                          # remove built binary
 ```
 
-`izen new NAME` scaffolds `go.mod`, `main.go`, `main_test.go`,
-`config/database.yaml`, `config/storage.yml`, `migrations/000001_create_rate_limits.*`,
-`app/layout.html`, `Dockerfile`, `.dockerignore`, `.gitignore`,
-`.env.example`, `README.md` and `AGENTS.md`. Deploy config is intentionally not
-scaffolded (use your own setup, e.g. `kamal init`, when ready). If a sibling
-`../izen-go` module (or
+`izen new NAME` scaffolds a Go-convention layout: `cmd/<name>/main.go`,
+`internal/app/app.go`, `internal/app/app_test.go`, `internal/layout.html`,
+`config/database.yaml`, `config/storage.yml`,
+`migrations/000001_create_rate_limits.*`, `Dockerfile`, `.dockerignore`,
+`.gitignore`, `.env.example`, `README.md` and `AGENTS.md`. Add domain code
+under `internal/` (private to the module), keeping `cmd/` as thin entrypoints.
+Deploy config is intentionally not scaffolded (use your own setup, e.g.
+`kamal init`, when ready). If a sibling `../izen-go` module (or
 `IZEN_GO_LOCAL_PATH`) is present, the generated `go.mod` includes a local
 `replace` directive. Pass `--force` to scaffold into a non-empty directory or
 `--no-test` to skip test files.
 
-`izen module new NAME field:type ...` creates `app/<name>/{model,contract,repository,controller}.go`,
+`izen module new NAME field:type ...` creates `internal/<name>/{model,contract,repository,controller}.go`,
 colocated tests and `html/template` views, a migration and inserts the module
 import + routes above the `// cli:module-imports` / `// cli:module-routes`
-markers in `main.go`. Module names are singular; tables/routes are plural.
+markers in `internal/app/app.go`. Module names are singular; tables/routes are
+plural.
 Field types: `string` (default), `text`, `integer`, `float`, `boolean`, `date`,
 `datetime`, `time`.
 
@@ -116,8 +120,9 @@ CLI output is colorized on a TTY (`FORCE_COLOR=1`, `NO_COLOR=1` supported).
 - signed-cookie sessions named from `Config.Name` (`App` -> `app_session`),
   with flash (`FlashSet`/`FlashNow`/`FlashGet`) and `RotateSession`;
 - POST `_method` / `X-HTTP-Method-Override` for PUT/PATCH/DELETE;
-- friendly 404/500 pages when `app/errors/not_found.html` /
-  `app/errors/error.html` exist (500s are logged with a stack);
+- friendly 404/500 pages when `errors/not_found.html` /
+  `errors/error.html` exist under the app's views dir (generated projects:
+  `internal/errors/`; 500s are logged with a stack);
 - optional access log (`IZEN_ACCESS_LOG=1`, quiet paths `/assets/`, `/vendor/`,
   `/uploads/`, `/favicon`);
 - per-request cache, storage static serving at the configured local URL, and

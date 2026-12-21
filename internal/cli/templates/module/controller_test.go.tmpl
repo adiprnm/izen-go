@@ -14,7 +14,7 @@ import (
 
 func newTestApp(t *testing.T) *izengo.Application {
 	t.Helper()
-	viewsDir, err := filepath.Abs(filepath.Join("..", "..", "app"))
+	viewsDir, err := filepath.Abs(filepath.Join("..", "..", "internal"))
 	if err != nil {
 		t.Fatal(err)
 	}

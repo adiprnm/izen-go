@@ -357,9 +357,9 @@ func (g *ModuleGenerator) readModulePath() string {
 
 // Call scaffolds the module files, migration, routes and tests.
 func (g *ModuleGenerator) Call() error {
-	dir := filepath.Join(g.Root, "app", g.Name)
+	dir := filepath.Join(g.Root, "internal", g.Name)
 	if info, err := os.Stat(dir); err == nil && info.IsDir() && !g.Options.Force {
-		return fmt.Errorf("app/%s already exists (use --force to overwrite)", g.Name)
+		return fmt.Errorf("internal/%s already exists (use --force to overwrite)", g.Name)
 	}
 	data := g.templateData()
 	write := func(rel, tmpl string) error {
@@ -385,10 +385,10 @@ func (g *ModuleGenerator) Call() error {
 	}
 
 	appFiles := []struct{ rel, tmpl string }{
-		{filepath.Join("app", g.Name, "model.go"), "templates/module/model.go.tmpl"},
-		{filepath.Join("app", g.Name, "contract.go"), "templates/module/contract.go.tmpl"},
-		{filepath.Join("app", g.Name, "repository.go"), "templates/module/repository.go.tmpl"},
-		{filepath.Join("app", g.Name, "controller.go"), "templates/module/controller.go.tmpl"},
+		{filepath.Join("internal", g.Name, "model.go"), "templates/module/model.go.tmpl"},
+		{filepath.Join("internal", g.Name, "contract.go"), "templates/module/contract.go.tmpl"},
+		{filepath.Join("internal", g.Name, "repository.go"), "templates/module/repository.go.tmpl"},
+		{filepath.Join("internal", g.Name, "controller.go"), "templates/module/controller.go.tmpl"},
 	}
 	for _, f := range appFiles {
 		if err := write(f.rel, f.tmpl); err != nil {
@@ -397,10 +397,10 @@ func (g *ModuleGenerator) Call() error {
 	}
 	if g.Options.Tests {
 		testFiles := []struct{ rel, tmpl string }{
-			{filepath.Join("app", g.Name, "model_test.go"), "templates/module/model_test.go.tmpl"},
-			{filepath.Join("app", g.Name, "contract_test.go"), "templates/module/contract_test.go.tmpl"},
-			{filepath.Join("app", g.Name, "repository_test.go"), "templates/module/repository_test.go.tmpl"},
-			{filepath.Join("app", g.Name, "controller_test.go"), "templates/module/controller_test.go.tmpl"},
+			{filepath.Join("internal", g.Name, "model_test.go"), "templates/module/model_test.go.tmpl"},
+			{filepath.Join("internal", g.Name, "contract_test.go"), "templates/module/contract_test.go.tmpl"},
+			{filepath.Join("internal", g.Name, "repository_test.go"), "templates/module/repository_test.go.tmpl"},
+			{filepath.Join("internal", g.Name, "controller_test.go"), "templates/module/controller_test.go.tmpl"},
 		}
 		for _, f := range testFiles {
 			if err := write(f.rel, f.tmpl); err != nil {
@@ -410,10 +410,10 @@ func (g *ModuleGenerator) Call() error {
 	}
 	if g.Options.Views {
 		views := []struct{ rel, tmpl string }{
-			{filepath.Join("app", g.Name, "index.html"), "templates/module/index.html.tmpl"},
-			{filepath.Join("app", g.Name, "show.html"), "templates/module/show.html.tmpl"},
-			{filepath.Join("app", g.Name, "new.html"), "templates/module/new.html.tmpl"},
-			{filepath.Join("app", g.Name, "edit.html"), "templates/module/edit.html.tmpl"},
+			{filepath.Join("internal", g.Name, "index.html"), "templates/module/index.html.tmpl"},
+			{filepath.Join("internal", g.Name, "show.html"), "templates/module/show.html.tmpl"},
+			{filepath.Join("internal", g.Name, "new.html"), "templates/module/new.html.tmpl"},
+			{filepath.Join("internal", g.Name, "edit.html"), "templates/module/edit.html.tmpl"},
 		}
 		for _, f := range views {
 			if err := write(f.rel, f.tmpl); err != nil {
@@ -444,28 +444,28 @@ func (g *ModuleGenerator) Call() error {
 }
 
 func (g *ModuleGenerator) addRoutes(data ModuleData) error {
-	path := filepath.Join(g.Root, "main.go")
+	path := filepath.Join(g.Root, "internal", "app", "app.go")
 	raw, err := os.ReadFile(path)
 	if err != nil {
-		outln(WarningText("could not find main.go; add the module routes manually:"))
+		outln(WarningText("could not find internal/app/app.go; add the module routes manually:"))
 		outln(g.routesSnippet(data))
 		return nil
 	}
 	source := string(raw)
 	if strings.Contains(source, `GET /`+g.Plural+`"`) {
-		outln(Skipped(fmt.Sprintf("routes (/%s already registered in main.go)", g.Plural)))
+		outln(Skipped(fmt.Sprintf("routes (/%s already registered in internal/app/app.go)", g.Plural)))
 		return nil
 	}
-	importLine := fmt.Sprintf("\t%s \"%s/app/%s\"\n", g.Name, data.ModulePath, g.Name)
-	if !strings.Contains(source, "app/"+g.Name+`"`) {
+	importLine := fmt.Sprintf("\t%s \"%s/internal/%s\"\n", g.Name, data.ModulePath, g.Name)
+	if !strings.Contains(source, "internal/"+g.Name+`"`) {
 		if !strings.Contains(source, "// cli:module-imports") {
-			return fmt.Errorf("could not find // cli:module-imports in main.go; add the import for %s manually", g.Name)
+			return fmt.Errorf("could not find // cli:module-imports in internal/app/app.go; add the import for %s manually", g.Name)
 		}
 		source = insertBeforeLineMarker(source, "// cli:module-imports", importLine)
 	}
 	snippet := g.routesSnippet(data) + "\n\n"
 	if !strings.Contains(source, "// cli:module-routes") {
-		return fmt.Errorf("could not find // cli:module-routes in main.go; add these routes manually:\n%s", g.routesSnippet(data))
+		return fmt.Errorf("could not find // cli:module-routes in internal/app/app.go; add these routes manually:\n%s", g.routesSnippet(data))
 	}
 	source = insertBeforeLineMarker(source, "// cli:module-routes", snippet)
 	raw = []byte(source)
@@ -475,7 +475,7 @@ func (g *ModuleGenerator) addRoutes(data ModuleData) error {
 	if err := os.WriteFile(path, raw, 0o644); err != nil {
 		return err
 	}
-	outln(Updated(fmt.Sprintf("main.go (added /%s routes)", g.Plural)))
+	outln(Updated(fmt.Sprintf("internal/app/app.go (added /%s routes)", g.Plural)))
 	return nil
 }
 
@@ -503,7 +503,7 @@ func insertBeforeLineMarker(source, marker, insertion string) string {
 
 func (g *ModuleGenerator) summary() {
 	outln()
-	outf("%s scaffolded in %s.\n", Heading("Module "+g.Namespace), Path("app/"+g.Name))
+	outf("%s scaffolded in %s.\n", Heading("Module "+g.Namespace), Path("internal/"+g.Name))
 	if g.Options.Migration {
 		outf("Run %s to create the %s table.\n", Step("izen migration migrate"), Path(g.Plural))
 	}

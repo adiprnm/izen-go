@@ -86,7 +86,7 @@ func (g *ProjectGenerator) Call() error {
 			return fmt.Errorf("%s already exists and is not empty (use --force to scaffold into it)", g.Name)
 		}
 	}
-	for _, dir := range []string{"app", "migrations", "storage", "storage/uploads"} {
+	for _, dir := range []string{"migrations", "storage", "storage/uploads"} {
 		path := filepath.Join(g.Root, dir)
 		if err := os.MkdirAll(path, 0o755); err != nil {
 			return err
@@ -108,12 +108,13 @@ func (g *ProjectGenerator) Call() error {
 	type entry struct{ path, tmpl string }
 	entries := []entry{
 		{"go.mod", "templates/project/gomod.tmpl"},
-		{"main.go", "templates/project/main.go.tmpl"},
+		{filepath.Join("cmd", g.Name, "main.go"), "templates/project/cmd_main.go.tmpl"},
+		{"internal/app/app.go", "templates/project/internal_app.go.tmpl"},
 		{"config/database.yaml", "templates/project/database.yaml.tmpl"},
 		{"config/storage.yml", "templates/project/storage.yml.tmpl"},
 		{"migrations/000001_create_rate_limits.up.sql", "templates/project/create_rate_limits.up.sql.tmpl"},
 		{"migrations/000001_create_rate_limits.down.sql", "templates/project/create_rate_limits.down.sql.tmpl"},
-		{"app/layout.html", "templates/project/layout.html.tmpl"},
+		{"internal/layout.html", "templates/project/layout.html.tmpl"},
 		{"Dockerfile", "templates/project/Dockerfile.tmpl"},
 		{".dockerignore", "templates/project/dockerignore.tmpl"},
 		{".gitignore", "templates/project/gitignore.tmpl"},
@@ -122,7 +123,7 @@ func (g *ProjectGenerator) Call() error {
 		{"AGENTS.md", "templates/project/AGENTS.md.tmpl"},
 	}
 	if g.Tests {
-		entries = append(entries, entry{"main_test.go", "templates/project/main_test.go.tmpl"})
+		entries = append(entries, entry{"internal/app/app_test.go", "templates/project/internal_app_test.go.tmpl"})
 	}
 	for _, e := range entries {
 		content, err := renderTemplate(e.tmpl, data)

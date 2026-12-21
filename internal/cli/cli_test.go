@@ -61,13 +61,12 @@ func TestProjectGeneratorScaffolds(t *testing.T) {
 		t.Fatal(err)
 	}
 	expected := []string{
-		"go.mod", "main.go", "main_test.go", "app/layout.html",
-		"config/database.yaml", "config/storage.yml",
+		"go.mod", "cmd/blog/main.go", "internal/app/app.go", "internal/app/app_test.go",
+		"internal/layout.html", "config/database.yaml", "config/storage.yml",
 		"migrations/000001_create_rate_limits.up.sql",
 		"migrations/000001_create_rate_limits.down.sql",
 		"Dockerfile", ".dockerignore", ".gitignore", ".env.example",
-		"README.md", "AGENTS.md",
-		"storage/uploads/.gitkeep", "app/.gitkeep",
+		"README.md", "AGENTS.md", "storage/uploads/.gitkeep",
 	}
 	for _, rel := range expected {
 		if _, err := os.Stat(filepath.Join(root, "blog", rel)); err != nil {
@@ -78,11 +77,15 @@ func TestProjectGeneratorScaffolds(t *testing.T) {
 	if !strings.Contains(string(goMod), "module blog") || !strings.Contains(string(goMod), "replace github.com/adiprnm/izen-go =>") {
 		t.Fatalf("go.mod = %s", goMod)
 	}
-	mainGo, _ := os.ReadFile(filepath.Join(root, "blog", "main.go"))
-	if !strings.Contains(string(mainGo), "// cli:module-imports") ||
-		!strings.Contains(string(mainGo), "// cli:module-routes") ||
-		!strings.Contains(string(mainGo), "Hello from Blog.") {
-		t.Fatalf("main.go = %s", mainGo)
+	mainGo, _ := os.ReadFile(filepath.Join(root, "blog", "cmd", "blog", "main.go"))
+	if !strings.Contains(string(mainGo), `app "blog/internal/app"`) {
+		t.Fatalf("cmd/blog/main.go = %s", mainGo)
+	}
+	appGo, _ := os.ReadFile(filepath.Join(root, "blog", "internal", "app", "app.go"))
+	if !strings.Contains(string(appGo), "// cli:module-imports") ||
+		!strings.Contains(string(appGo), "// cli:module-routes") ||
+		!strings.Contains(string(appGo), "Hello from Blog.") {
+		t.Fatalf("internal/app/app.go = %s", appGo)
 	}
 
 	if _, err := NewProjectGenerator("blog", false, true, root); err != nil {
@@ -101,8 +104,8 @@ func TestProjectGeneratorScaffolds(t *testing.T) {
 	if err := noTest.Call(); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := os.Stat(filepath.Join(noTestRoot, "plain", "main_test.go")); !os.IsNotExist(err) {
-		t.Fatalf("--no-test should skip main_test.go: %v", err)
+	if _, err := os.Stat(filepath.Join(noTestRoot, "plain", "internal", "app", "app_test.go")); !os.IsNotExist(err) {
+		t.Fatalf("--no-test should skip app_test.go: %v", err)
 	}
 }
 
@@ -127,10 +130,10 @@ func TestModuleGeneratorScaffoldsAndValidates(t *testing.T) {
 		t.Fatal(err)
 	}
 	expected := []string{
-		"app/blog_post/model.go", "app/blog_post/contract.go", "app/blog_post/repository.go",
-		"app/blog_post/controller.go", "app/blog_post/model_test.go", "app/blog_post/contract_test.go",
-		"app/blog_post/repository_test.go", "app/blog_post/controller_test.go",
-		"app/blog_post/index.html", "app/blog_post/show.html", "app/blog_post/new.html", "app/blog_post/edit.html",
+		"internal/blog_post/model.go", "internal/blog_post/contract.go", "internal/blog_post/repository.go",
+		"internal/blog_post/controller.go", "internal/blog_post/model_test.go", "internal/blog_post/contract_test.go",
+		"internal/blog_post/repository_test.go", "internal/blog_post/controller_test.go",
+		"internal/blog_post/index.html", "internal/blog_post/show.html", "internal/blog_post/new.html", "internal/blog_post/edit.html",
 		"migrations/000002_create_blog_posts.up.sql", "migrations/000002_create_blog_posts.down.sql",
 	}
 	for _, rel := range expected {
@@ -138,9 +141,9 @@ func TestModuleGeneratorScaffoldsAndValidates(t *testing.T) {
 			t.Fatalf("missing %s: %v", rel, err)
 		}
 	}
-	mainGo, _ := os.ReadFile(filepath.Join(projectRoot, "main.go"))
-	source := string(mainGo)
-	if !strings.Contains(source, `blog_post "blog/app/blog_post"`) {
+	appGo, _ := os.ReadFile(filepath.Join(projectRoot, "internal", "app", "app.go"))
+	source := string(appGo)
+	if !strings.Contains(source, `blog_post "blog/internal/blog_post"`) {
 		t.Fatalf("missing module import:\n%s", source)
 	}
 	if !strings.Contains(source, `GET /blog_posts/{id}`) || !strings.Contains(source, `DELETE /blog_posts/{id}`) {

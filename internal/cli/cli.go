@@ -266,9 +266,15 @@ func runDev(argv []string) error {
 	if _, err := os.Stat(filepath.Join(root, "go.mod")); err != nil {
 		return errors.New("no go.mod found — run `izen new` or create one")
 	}
-	pkg := "."
+	pkg := ""
 	if config != "" && config != "config.ru" && config != "main.go" {
 		pkg = config
+	} else {
+		var err error
+		pkg, err = mainPackage(root)
+		if err != nil {
+			return err
+		}
 	}
 	command := []string{"go", "run", pkg, "--port", port}
 	if host != "" {
@@ -302,7 +308,11 @@ func runNative(argv []string) error {
 	switch action {
 	case "build":
 		outName := filepath.Base(root)
-		cmd := exec.Command("go", "build", "-o", outName, ".")
+		pkg, err := mainPackage(root)
+		if err != nil {
+			return err
+		}
+		cmd := exec.Command("go", "build", "-o", outName, pkg)
 		cmd.Dir = root
 		cmd.Stdin, cmd.Stdout, cmd.Stderr = os.Stdin, os.Stdout, os.Stderr
 		if err := cmd.Run(); err != nil {
@@ -311,7 +321,11 @@ func runNative(argv []string) error {
 		outln(Built(relativeToRoot(root, filepath.Join(root, outName))))
 		return nil
 	case "run", "serve":
-		args := append([]string{"run", "."}, argv...)
+		pkg, err := mainPackage(root)
+		if err != nil {
+			return err
+		}
+		args := append([]string{"run", pkg}, argv...)
 		cmd := exec.Command("go", args...)
 		cmd.Dir = root
 		cmd.Stdin, cmd.Stdout, cmd.Stderr = os.Stdin, os.Stdout, os.Stderr
@@ -334,6 +348,30 @@ func runNative(argv []string) error {
 	default:
 		return fmt.Errorf("unknown native command: %s (run with --help)", action)
 	}
+}
+
+func mainPackage(root string) (string, error) {
+	base := filepath.Base(root)
+	preferred := filepath.Join("cmd", base)
+	if info, err := os.Stat(filepath.Join(root, preferred)); err == nil && info.IsDir() {
+		return "./" + filepath.ToSlash(preferred), nil
+	}
+	entries, err := os.ReadDir(filepath.Join(root, "cmd"))
+	if err == nil {
+		var dirs []string
+		for _, entry := range entries {
+			if entry.IsDir() {
+				dirs = append(dirs, entry.Name())
+			}
+		}
+		if len(dirs) == 1 {
+			return "./cmd/" + dirs[0], nil
+		}
+		if len(dirs) > 1 {
+			return "", fmt.Errorf("multiple cmd packages found (%s); pass --config ./cmd/<name>", strings.Join(dirs, ", "))
+		}
+	}
+	return ".", nil
 }
 
 func relativeToRoot(root, path string) string {
@@ -375,7 +413,7 @@ func devUsage() string {
 		Heading("Options:"),
 		helpFlag("-p, --port PORT", "port to bind (default: 3000)"),
 		helpFlag("-o, --host HOST", "host/interface to bind"),
-		helpFlag("-c, --config PATH", "package/main path to run (default: .)"),
+		helpFlag("-c, --config PATH", "main package to run (default: ./cmd/<name>)"),
 		helpFlag("-e, --env ENV", "APP_ENV to run under (default: development)"),
 		"",
 		Heading("Environment:"),
@@ -435,7 +473,7 @@ func usage() string {
 		helpFlag("--no-test", "skip test files"),
 		helpFlag("--no-views", "skip view templates"),
 		helpFlag("--no-migration", "skip the migration pair"),
-		helpFlag("--no-routes", "skip adding routes to main.go"),
+		helpFlag("--no-routes", "skip adding routes to internal/app/app.go"),
 		helpFlag("--force", "overwrite an existing module directory"),
 		"",
 		Heading("Field types:"),
