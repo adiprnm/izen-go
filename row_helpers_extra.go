@@ -17,3 +17,11 @@ func TimeValue(value *time.Time) any {
 	}
 	return SQLiteTime(*value)
 }
+
+// StringValue unwraps an optional string for SQLite binding (nil stays nil).
+func StringValue(value *string) any {
+	if value == nil {
+		return nil
+	}
+	return *value
+}

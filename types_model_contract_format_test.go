@@ -51,6 +51,13 @@ func TestCoerceTypes(t *testing.T) {
 	if got := TimeAttribute(row, "published_at"); got == nil || got.UTC().Format("2006-01-02") != "2026-12-17" {
 		t.Fatalf("TimeAttribute ruby utc = %v", got)
 	}
+	if TimeValue(nil) != nil {
+		t.Fatal("TimeValue(nil) should be nil")
+	}
+	sv := "halo"
+	if StringValue(nil) != nil || StringValue(&sv) != "halo" {
+		t.Fatal("StringValue mismatch")
+	}
 	if !TypesValid("42", TypeInteger) || TypesValid("x", TypeInteger) {
 		t.Fatal("TypesValid mismatch")
 	}
