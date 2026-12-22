@@ -40,6 +40,17 @@ func TestCoerceTypes(t *testing.T) {
 	if offset.(time.Time).Format(time.RFC3339) != "2026-01-02T03:04:05+07:00" {
 		t.Fatalf("offset = %v", offset)
 	}
+	rubyTime, err := Coerce("2026-12-17 00:00:00 UTC", TypeTime)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if rubyTime.(time.Time).UTC().Format("2006-01-02 15:04:05") != "2026-12-17 00:00:00" {
+		t.Fatalf("ruby utc time = %v", rubyTime)
+	}
+	row := map[string]any{"published_at": "2026-12-17 00:00:00 UTC"}
+	if got := TimeAttribute(row, "published_at"); got == nil || got.UTC().Format("2006-01-02") != "2026-12-17" {
+		t.Fatalf("TimeAttribute ruby utc = %v", got)
+	}
 	if !TypesValid("42", TypeInteger) || TypesValid("x", TypeInteger) {
 		t.Fatal("TypesValid mismatch")
 	}

@@ -60,9 +60,9 @@ func (r *Repository) Delete(m *Model) (bool, error) {
 
 func modelFromRow(row map[string]any) *Model {
 	m := &Model{
-		ID:        izengo.RowInt(row, "id"),
-		CreatedAt: izengo.RowTime(row, "created_at"),
-		UpdatedAt: izengo.RowTime(row, "updated_at"),
+		ID:        izengo.IntAttribute(row, "id"),
+		CreatedAt: izengo.TimeAttribute(row, "created_at"),
+		UpdatedAt: izengo.TimeAttribute(row, "updated_at"),
 	}
 <% range .Fields %>	<%  .RowAssignLine %>
 <% end %>	return m

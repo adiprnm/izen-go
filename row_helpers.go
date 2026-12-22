@@ -7,8 +7,8 @@ import (
 // IntPtr returns a pointer to n (handy for ContractField Min/Max).
 func IntPtr(n int) *int { return &n }
 
-// RowBool reads a boolean column stored as INTEGER 0/1 (or string) from a row.
-func RowBool(row map[string]any, key string) bool {
+// BoolAttribute reads a boolean column stored as INTEGER 0/1 (or string) from a row.
+func BoolAttribute(row map[string]any, key string) bool {
 	if row == nil {
 		return false
 	}
@@ -27,8 +27,8 @@ func RowBool(row map[string]any, key string) bool {
 	return false
 }
 
-// RowFloat reads a float column from a row map.
-func RowFloat(row map[string]any, key string) float64 {
+// FloatAttribute reads a float column from a row map.
+func FloatAttribute(row map[string]any, key string) float64 {
 	if row == nil {
 		return 0
 	}
@@ -49,8 +49,8 @@ func RowFloat(row map[string]any, key string) float64 {
 	return 0
 }
 
-// RowTime reads a time column from a row map, returning nil when absent/null.
-func RowTime(row map[string]any, key string) *time.Time {
+// TimeAttribute reads a time column from a row map, returning nil when absent/null.
+func TimeAttribute(row map[string]any, key string) *time.Time {
 	if row == nil || row[key] == nil {
 		return nil
 	}

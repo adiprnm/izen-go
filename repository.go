@@ -229,8 +229,8 @@ func scanRows(rows *sql.Rows) ([]map[string]any, error) {
 	return out, nil
 }
 
-// RowString reads a string column from a row map.
-func RowString(row map[string]any, key string, fallback ...string) string {
+// StringAttribute reads a string column from a row map.
+func StringAttribute(row map[string]any, key string, fallback ...string) string {
 	if row == nil {
 		if len(fallback) > 0 {
 			return fallback[0]
@@ -254,8 +254,8 @@ func RowString(row map[string]any, key string, fallback ...string) string {
 	}
 }
 
-// RowInt reads an int64 column from a row map.
-func RowInt(row map[string]any, key string) int64 {
+// IntAttribute reads an int64 column from a row map.
+func IntAttribute(row map[string]any, key string) int64 {
 	if row == nil {
 		return 0
 	}

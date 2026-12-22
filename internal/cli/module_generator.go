@@ -223,15 +223,15 @@ func buildModuleFields(pairs [][2]string) ([]ModuleField, error) {
 		rowAssign := ""
 		switch kind {
 		case "string", "text", "date":
-			rowAssign = fmt.Sprintf("m.%s = izengo.RowString(row, %q)", goName, name)
+			rowAssign = fmt.Sprintf("m.%s = izengo.StringAttribute(row, %q)", goName, name)
 		case "integer":
-			rowAssign = fmt.Sprintf("m.%s = izengo.RowInt(row, %q)", goName, name)
+			rowAssign = fmt.Sprintf("m.%s = izengo.IntAttribute(row, %q)", goName, name)
 		case "float":
-			rowAssign = fmt.Sprintf("m.%s = izengo.RowFloat(row, %q)", goName, name)
+			rowAssign = fmt.Sprintf("m.%s = izengo.FloatAttribute(row, %q)", goName, name)
 		case "boolean":
-			rowAssign = fmt.Sprintf("m.%s = izengo.RowBool(row, %q)", goName, name)
+			rowAssign = fmt.Sprintf("m.%s = izengo.BoolAttribute(row, %q)", goName, name)
 		case "datetime", "time":
-			rowAssign = fmt.Sprintf("m.%s = izengo.RowTime(row, %q)", goName, name)
+			rowAssign = fmt.Sprintf("m.%s = izengo.TimeAttribute(row, %q)", goName, name)
 		}
 		contractLit := fmt.Sprintf("izengo.ContractField{Name: %q, Type: %q, Required: %v", name, kind, required)
 		if !required {

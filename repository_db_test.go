@@ -37,11 +37,11 @@ func TestRepositoryQueryAndTransactions(t *testing.T) {
 	if err != nil || len(rows) != 1 {
 		t.Fatalf("query = %v %v", rows, err)
 	}
-	if RowString(rows[0], "name") != "A" || RowInt(rows[0], "price") != 100 {
+	if StringAttribute(rows[0], "name") != "A" || IntAttribute(rows[0], "price") != 100 {
 		t.Fatalf("row = %#v", rows[0])
 	}
 	row, err := repo.FindOne("SELECT * FROM widgets WHERE id = ?", 1)
-	if err != nil || row == nil || RowString(row, "name") != "A" {
+	if err != nil || row == nil || StringAttribute(row, "name") != "A" {
 		t.Fatalf("find = %v %v", row, err)
 	}
 	missing, err := repo.FindOne("SELECT * FROM widgets WHERE id = ?", 999)
@@ -98,7 +98,7 @@ func TestRepositoryQueryAndTransactions(t *testing.T) {
 		t.Fatal(err)
 	}
 	rows, _ = repo.Query("SELECT name FROM widgets ORDER BY id")
-	if len(rows) != 4 || RowString(rows[3], "name") != "F" {
+	if len(rows) != 4 || StringAttribute(rows[3], "name") != "F" {
 		t.Fatalf("savepoint result = %#v", rows)
 	}
 }
