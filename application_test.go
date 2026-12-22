@@ -12,6 +12,7 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+	"time"
 )
 
 func buildAppTestApp(t *testing.T) (*Application, *bytes.Buffer) {
@@ -206,6 +207,53 @@ func TestApplicationCacheAndAccessLog(t *testing.T) {
 	doRequest(app, http.MethodGet, "/assets/application.css", nil, nil)
 	if logBuf.Len() != 0 {
 		t.Fatalf("static paths should be quiet: %q", logBuf.String())
+	}
+}
+
+func TestApplicationCachesParsedTemplates(t *testing.T) {
+	root := setupTestRoot(t)
+	appDir := filepath.Join(root, "app", "products")
+	if err := os.MkdirAll(appDir, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(root, "app", "layout.html"), []byte("<main>{{template \"content\" .}}</main>"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	viewPath := filepath.Join(appDir, "index.html")
+	if err := os.WriteFile(viewPath, []byte("<h1>{{.title}}</h1>"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	app := New(Config{Name: "App", Root: root})
+	out1, err := app.renderView("products/index", map[string]any{"title": "One"})
+	if err != nil || out1 != "<main><h1>One</h1></main>" {
+		t.Fatalf("first render = %q, %v", out1, err)
+	}
+	out2, err := app.renderView("products/index", map[string]any{"title": "Two"})
+	if err != nil || out2 != "<main><h1>Two</h1></main>" {
+		t.Fatalf("second render = %q, %v", out2, err)
+	}
+	app.templateMu.RLock()
+	cached := len(app.templates)
+	app.templateMu.RUnlock()
+	if cached != 1 {
+		t.Fatalf("cached templates = %d, want 1", cached)
+	}
+	if err := os.WriteFile(viewPath, []byte("<h1>{{.title}}!</h1>"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	touched := time.Now().Add(2 * time.Second)
+	if err := os.Chtimes(viewPath, touched, touched); err != nil {
+		t.Fatal(err)
+	}
+	out3, err := app.renderView("products/index", map[string]any{"title": "Three"})
+	if err != nil || out3 != "<main><h1>Three!</h1></main>" {
+		t.Fatalf("render after edit = %q, %v", out3, err)
+	}
+	app.templateMu.RLock()
+	cached = len(app.templates)
+	app.templateMu.RUnlock()
+	if cached != 2 {
+		t.Fatalf("cached templates after edit = %d, want 2", cached)
 	}
 }
 

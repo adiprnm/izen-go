@@ -4,9 +4,40 @@ import (
 	"context"
 	"errors"
 	"path/filepath"
+	"sync"
 	"testing"
 	"time"
 )
+
+func TestDBReusesPooledConnection(t *testing.T) {
+	setupTestDB(t)
+	db := DB()
+	if got := db.Stats().MaxOpenConnections; got != 32 {
+		t.Fatalf("MaxOpenConnections = %d, want 32", got)
+	}
+	if DB() != db {
+		t.Fatal("DB() should reuse the cached connection")
+	}
+	var wg sync.WaitGroup
+	for i := 0; i < 12; i++ {
+		wg.Add(1)
+		go func() {
+			defer wg.Done()
+			if _, err := NewRepository().Query("SELECT 1"); err != nil {
+				t.Errorf("query: %v", err)
+			}
+		}()
+	}
+	wg.Wait()
+	stats := db.Stats()
+	if stats.OpenConnections == 0 || stats.OpenConnections > 32 || stats.Idle == 0 {
+		t.Fatalf("pool stats after concurrent queries = %+v", stats)
+	}
+	Disconnect()
+	if DB() == db {
+		t.Fatal("Disconnect() should drop the cached connection")
+	}
+}
 
 func TestDatabaseConfigAndPragmas(t *testing.T) {
 	root := setupTestRoot(t)

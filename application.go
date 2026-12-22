@@ -15,6 +15,7 @@ import (
 	"regexp"
 	"runtime/debug"
 	"strings"
+	"sync"
 	"time"
 )
 
@@ -34,6 +35,20 @@ type Application struct {
 	Views    string
 	NotFound func(http.ResponseWriter, *http.Request)
 	Error    func(http.ResponseWriter, *http.Request, any)
+
+	templateMu sync.RWMutex
+	templates  map[templateKey]*template.Template
+}
+
+// templateKey identifies one parsed layout/view pair. File metadata is part of
+// the key so edits to templates are picked up without a restart.
+type templateKey struct {
+	viewPath    string
+	layoutPath  string
+	viewModTime int64
+	viewSize    int64
+	layoutMod   int64
+	layoutSize  int64
 }
 
 // New builds an Application rooted at cfg (or the working directory when empty).
@@ -260,15 +275,23 @@ func (a *Application) logPanic(r *http.Request, rec any) {
 	a.Logger().Printf("[error] %s %s -> %T: %v\n%s", r.Method, r.URL.Path, rec, rec, strings.Join(stack, "\n"))
 }
 
-func (a *Application) viewFile(name string) string {
+func (a *Application) viewFileInfo(name string) (string, os.FileInfo, bool) {
 	base := a.ViewsDir()
 	for _, ext := range []string{".html", ".tmpl"} {
 		p := filepath.Join(base, filepath.FromSlash(name)+ext)
 		if info, err := os.Stat(p); err == nil && !info.IsDir() {
-			return p
+			return p, info, true
 		}
 	}
-	return ""
+	return "", nil, false
+}
+
+func (a *Application) viewFile(name string) string {
+	path, _, ok := a.viewFileInfo(name)
+	if !ok {
+		return ""
+	}
+	return path
 }
 
 // ViewExists reports whether a template exists under the views directory.
@@ -293,14 +316,34 @@ func (a *Application) RenderString(r *http.Request, view string, locals map[stri
 	return a.renderView(view, locals, layout...)
 }
 
-func (a *Application) renderView(view string, locals map[string]any, layout ...string) (string, error) {
-	viewPath := a.viewFile(view)
-	if viewPath == "" {
-		return "", fmt.Errorf("view not found: %s", view)
+func (a *Application) cachedTemplate(key templateKey, build func() (*template.Template, error)) (*template.Template, error) {
+	a.templateMu.RLock()
+	tmpl := a.templates[key]
+	a.templateMu.RUnlock()
+	if tmpl != nil {
+		return tmpl, nil
 	}
-	viewSrc, err := os.ReadFile(viewPath)
+	tmpl, err := build()
 	if err != nil {
-		return "", err
+		return nil, err
+	}
+	a.templateMu.Lock()
+	if existing := a.templates[key]; existing != nil {
+		tmpl = existing
+	} else {
+		if a.templates == nil {
+			a.templates = make(map[templateKey]*template.Template)
+		}
+		a.templates[key] = tmpl
+	}
+	a.templateMu.Unlock()
+	return tmpl, nil
+}
+
+func (a *Application) renderView(view string, locals map[string]any, layout ...string) (string, error) {
+	viewPath, viewInfo, ok := a.viewFileInfo(view)
+	if !ok {
+		return "", fmt.Errorf("view not found: %s", view)
 	}
 	if locals == nil {
 		locals = map[string]any{}
@@ -315,31 +358,45 @@ func (a *Application) renderView(view string, locals map[string]any, layout ...s
 		}
 	}
 
-	if !useLayout {
-		tmpl, err := template.New("view").Parse(string(viewSrc))
-		if err != nil {
-			return "", err
+	key := templateKey{
+		viewPath:    viewPath,
+		viewModTime: viewInfo.ModTime().UnixNano(),
+		viewSize:    viewInfo.Size(),
+	}
+	var layoutPath string
+	if useLayout {
+		var layoutInfo os.FileInfo
+		layoutPath, layoutInfo, ok = a.viewFileInfo(layoutName)
+		if !ok {
+			return "", fmt.Errorf("layout not found: %s", layoutName)
 		}
-		var buf bytes.Buffer
-		if err := tmpl.Execute(&buf, locals); err != nil {
-			return "", err
-		}
-		return buf.String(), nil
+		key.layoutPath = layoutPath
+		key.layoutMod = layoutInfo.ModTime().UnixNano()
+		key.layoutSize = layoutInfo.Size()
 	}
 
-	layoutPath := a.viewFile(layoutName)
-	if layoutPath == "" {
-		return "", fmt.Errorf("layout not found: %s", layoutName)
-	}
-	layoutSrc, err := os.ReadFile(layoutPath)
+	tmpl, err := a.cachedTemplate(key, func() (*template.Template, error) {
+		viewSrc, err := os.ReadFile(viewPath)
+		if err != nil {
+			return nil, err
+		}
+		if !useLayout {
+			return template.New("view").Parse(string(viewSrc))
+		}
+		layoutSrc, err := os.ReadFile(layoutPath)
+		if err != nil {
+			return nil, err
+		}
+		parsed, err := template.New("layout").Parse(string(layoutSrc))
+		if err != nil {
+			return nil, err
+		}
+		if _, err := parsed.New("content").Parse(string(viewSrc)); err != nil {
+			return nil, err
+		}
+		return parsed, nil
+	})
 	if err != nil {
-		return "", err
-	}
-	tmpl, err := template.New("layout").Parse(string(layoutSrc))
-	if err != nil {
-		return "", err
-	}
-	if _, err := tmpl.New("content").Parse(string(viewSrc)); err != nil {
 		return "", err
 	}
 	var buf bytes.Buffer

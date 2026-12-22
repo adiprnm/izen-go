@@ -87,7 +87,16 @@ func BusyTimeoutMS() int {
 }
 
 // DB returns the process-wide SQLite connection, opening it lazily.
+// The common path is a cached lookup: resolving DBPath() rereads and parses
+// config/database.yaml, so it must not run on every query.
 func DB() *sql.DB {
+	dbMu.Lock()
+	if dbInstance != nil {
+		db := dbInstance
+		dbMu.Unlock()
+		return db
+	}
+	dbMu.Unlock()
 	db, err := OpenDB()
 	if err != nil {
 		panic(err)
@@ -121,6 +130,13 @@ func OpenDB() (*sql.DB, error) {
 	if err != nil {
 		return nil, err
 	}
+	// Keep the pool warm under concurrent requests. With database/sql's
+	// defaults (MaxIdleConns=2) bursts of requests open new SQLite connections,
+	// and every new connection parses the schema and applies PRAGMAs, which is
+	// far more expensive than reusing an idle one. SQLite WAL supports many
+	// concurrent readers; writes remain serialized by SQLite itself.
+	db.SetMaxOpenConns(32)
+	db.SetMaxIdleConns(32)
 	if _, err := db.Exec("PRAGMA journal_mode = WAL"); err != nil {
 		_ = db.Close()
 		return nil, err
