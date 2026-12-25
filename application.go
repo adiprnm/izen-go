@@ -136,30 +136,45 @@ func (a *Application) info(format string, args ...any) {
 // ServeHTTP implements http.Handler.
 func (a *Application) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	started := time.Now()
-	bw := newBufferedResponseWriter()
+	bw := newBufferedResponseWriter(w)
 	origMethod, origPath := r.Method, r.URL.Path
+	bw.onFirstFlush = func() {
+		a.finalizeSession(bw, r)
+		bw.sessionFinalized = true
+	}
 
 	defer func() {
 		if rec := recover(); rec != nil {
 			a.logPanic(r, rec)
-			bw.reset(http.StatusInternalServerError)
-			if a.Error != nil {
-				a.Error(bw, r, rec)
+			if !bw.committed {
+				bw.reset(http.StatusInternalServerError)
+				if a.Error != nil {
+					a.Error(bw, r, rec)
+				}
+				if page := a.renderErrorPage(r); page != "" {
+					bw.Header().Set("Content-Type", "text/html; charset=utf-8")
+					_, _ = bw.Write([]byte(page))
+				}
+				bw.status = http.StatusInternalServerError
+				bw.wroteHeader = true
 			}
-			if page := a.renderErrorPage(r); page != "" {
-				bw.Header().Set("Content-Type", "text/html; charset=utf-8")
-				_, _ = bw.Write([]byte(page))
-			}
-			bw.status = http.StatusInternalServerError
-			bw.wroteHeader = true
 		}
 		status := bw.status
 		if status == 0 {
 			status = http.StatusOK
 			bw.status = status
 		}
-		a.finalizeSession(bw, r)
+		if !bw.sessionFinalized {
+			a.finalizeSession(bw, r)
+			bw.sessionFinalized = true
+		}
 		a.logAccess(r, origMethod, origPath, status, started)
+		if bw.committed {
+			if origMethod != http.MethodHead && bw.buf.Len() > 0 {
+				_, _ = w.Write(bw.buf.Bytes())
+			}
+			return
+		}
 		for name, values := range bw.header {
 			for _, v := range values {
 				w.Header().Add(name, v)
@@ -630,14 +645,18 @@ func SessionDataFromContext(ctx context.Context) map[string]any {
 }
 
 type bufferedResponseWriter struct {
-	header      http.Header
-	status      int
-	wroteHeader bool
-	buf         bytes.Buffer
+	header           http.Header
+	status           int
+	wroteHeader      bool
+	buf              bytes.Buffer
+	underlying       http.ResponseWriter
+	committed        bool
+	sessionFinalized bool
+	onFirstFlush     func()
 }
 
-func newBufferedResponseWriter() *bufferedResponseWriter {
-	return &bufferedResponseWriter{header: make(http.Header)}
+func newBufferedResponseWriter(writer http.ResponseWriter) *bufferedResponseWriter {
+	return &bufferedResponseWriter{header: make(http.Header), underlying: writer}
 }
 
 func (b *bufferedResponseWriter) Header() http.Header { return b.header }
@@ -662,4 +681,44 @@ func (b *bufferedResponseWriter) reset(status int) {
 	b.wroteHeader = true
 }
 
-var _ io.Writer = (*bufferedResponseWriter)(nil)
+// Flush commits headers and streams buffered bytes through the underlying
+// writer. Once flushed, responses bypass the end-of-request buffer.
+func (b *bufferedResponseWriter) Flush() {
+	_ = b.FlushError()
+}
+
+// FlushError is the error-returning form used by http.ResponseController.
+func (b *bufferedResponseWriter) FlushError() error {
+	if !b.committed {
+		if b.onFirstFlush != nil {
+			b.onFirstFlush()
+			b.onFirstFlush = nil
+		}
+		if !b.wroteHeader {
+			b.WriteHeader(http.StatusOK)
+		}
+		b.committed = true
+		for name, values := range b.header {
+			for _, value := range values {
+				b.underlying.Header().Add(name, value)
+			}
+		}
+		b.underlying.WriteHeader(b.status)
+	}
+	if b.buf.Len() > 0 {
+		if _, err := b.underlying.Write(b.buf.Bytes()); err != nil {
+			return err
+		}
+		b.buf.Reset()
+	}
+	return http.NewResponseController(b.underlying).Flush()
+}
+
+// Unwrap exposes the underlying writer to http.ResponseController.
+func (b *bufferedResponseWriter) Unwrap() http.ResponseWriter { return b.underlying }
+
+var (
+	_ io.Writer                       = (*bufferedResponseWriter)(nil)
+	_ http.Flusher                    = (*bufferedResponseWriter)(nil)
+	_ interface{ FlushError() error } = (*bufferedResponseWriter)(nil)
+)

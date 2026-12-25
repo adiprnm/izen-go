@@ -140,6 +140,33 @@ app.Handle("POST /login", func(w http.ResponseWriter, r *http.Request) {
 })
 ```
 
+## Streaming and SSE
+
+Responses are buffered by default so sessions and error pages finalize cleanly.
+Handlers can stream by flushing via `http.Flusher` or
+`http.ResponseController`; the first flush commits headers (including the
+session cookie), turns the response into pass-through streaming, and sends any
+buffered bytes immediately.
+
+For Server-Sent Events, `izengo.NewSSEWriter(w)` sets the SSE headers, flushes
+them, and returns a writer with `WriteEvent`, `WriteData`, `WriteComment`,
+and `Flush`; every write is followed by a flush:
+
+```go
+app.Handle("GET /events", func(w http.ResponseWriter, r *http.Request) {
+    sse, err := izengo.NewSSEWriter(w)
+    if err != nil {
+        http.Error(w, err.Error(), http.StatusInternalServerError)
+        return
+    }
+    for _, update := range updates {
+        if err := sse.WriteEvent("progress", update); err != nil {
+            return
+        }
+    }
+})
+```
+
 ## Configuration
 
 `config/database.yaml` and `config/storage.yml` support the same environment
